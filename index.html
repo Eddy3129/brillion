@@ -120,7 +120,9 @@ textarea{width:100%;min-height:110px;background:var(--chalk);color:var(--ink);bo
 .banner{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);z-index:40;text-align:center;pointer-events:none}
 .banner b{display:block;font:700 clamp(30px,6vw,64px) Silkscreen,monospace;color:var(--yel);text-shadow:0 4px 0 var(--yel2),0 8px 0 var(--ink)}
 .banner span{font:700 clamp(16px,2.4vw,24px) Silkscreen,monospace;color:var(--chalk);text-shadow:0 3px 0 var(--ink);letter-spacing:.15em}
-#hud.party{height:0}
+#hud.party{height:0}#hud.short{height:clamp(120px,22vh,200px)}
+.setgrid{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;align-items:start;width:min(1320px,94vw);position:relative;left:50%;transform:translateX(-50%)}.setside{display:grid;gap:20px}.setgrid .setrow{padding:8px 0;flex-wrap:nowrap}.setgrid .setrow b{font-size:13px}.setgrid .setrow small{font-size:12px}.setgrid .seg2{flex-wrap:nowrap}.setgrid .seg2 button{white-space:nowrap;min-height:38px;min-width:0;padding:4px 9px;font-size:13px}.setgrid .pb{padding:12px 18px}.setgrid .how{line-height:1.5}.setgrid .list{margin:0 0 10px}
+@media(max-width:900px){.setgrid{grid-template-columns:1fr}.setgrid .setrow{flex-wrap:wrap}}
 .inparty #prof{display:none}
 #ov{position:fixed;inset:0;pointer-events:none;z-index:5}#ov>*{pointer-events:auto}
 .cboard{position:absolute;left:50%;top:64px;transform:translateX(-50%);width:min(980px,84vw);min-height:clamp(120px,20vh,230px);color:#f3f1e6;padding:10px 16px 16px;

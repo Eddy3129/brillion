@@ -133,7 +133,7 @@ function top() {
     <button class="ib icon" id="help" aria-label="${L('Cara bermain', 'How to play')}" title="${L('Cara bermain', 'How to play')}">${pix(HELP)}</button>
     <button class="ib icon" id="gear" aria-label="${L('Tetapan', 'Settings')}" title="${L('Tetapan', 'Settings')}">${pix(GEAR)}</button>`;
   topbar.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; Scene.lang = S.lang; document.documentElement.lang = S.lang; save(); redraw(); });
-  $('#help').onclick = howto;
+  $('#help').onclick = () => settings('how');
   $('#gear').onclick = settings;
 }
 // Pixel icons as crisp SVG rects (no icon font, no emoji)
@@ -512,25 +512,30 @@ function partyPlay() {
 }
 
 // ---------- Settings: sound, timing, profiles (read-only stats; no import, so no editing your own XP) ----------
-function settings() {
-  stop(); redraw = settings; top(); sky('home', `<div class="hero"><h1 class="logo" style="font-size:clamp(34px,6vw,64px)">${L('TETAPAN', 'SETTINGS')}</h1></div>`);
+// One screen: settings on the left, how-to-play + profiles on the right; short road strip so it fits without scrolling.
+function settings(focus) {
+  stop(); redraw = settings; top(); sky('short');
   if (home.fresh !== false) calmScene(P().bestAlt); home.fresh = false;
   const seg = (label, note, attr, opts) => `<div class="setrow"><div><b>${label}</b><small>${note}</small></div>
     <div class="seg2" role="group" aria-label="${label}">${opts.map(([v, txt, on]) => `<button class="${on ? 'on' : ''}" ${attr}="${v}" aria-pressed="${on}">${txt}</button>`).join('')}</div></div>`;
   const row = (key, label, note, opts, fmt = v => v + ' s') => seg(label, note, `data-key="${key}" data-v`, opts.map(v => [v, fmt(v), S.set[key] === v]));
   const ids = Object.keys(S.profiles);
-  app.innerHTML = `<section class="panel"><div class="ph"><span>${L('TETAPAN', 'SETTINGS')}</span><span>${L('Disimpan automatik', 'Saved automatically')}</span></div><div class="pb">
+  app.innerHTML = `<div class="setgrid"><section class="panel"><div class="ph"><span>${L('TETAPAN', 'SETTINGS')}</span><span>${L('Disimpan automatik', 'Saved automatically')}</span></div><div class="pb">
     ${seg(L('Bunyi', 'Sound'), L('Kesan bunyi dan enjin', 'Sound effects and engine'), 'data-mute', [[0, L('Buka', 'On'), !S.mute], [1, L('Tutup', 'Off'), S.mute]])}
     ${row('think', L('Masa menjawab', 'Answer time'), L('Latih Tubi, Cabaran Harian dan Ujian SPM', 'Practice, Daily Challenge and SPM Test'), [5, 7, 10, 15, 20])}
     ${row('next', L('Jeda sebelum soalan seterusnya', 'Gap before next question'), L('Selepas betul atau salah', 'After a right or wrong answer'), [2, 3, 5])}
     ${row('party', L('Masa giliran Parti Kelas', 'Parti Kelas turn time'), L('Masa permulaan untuk setiap murid', 'Starting time for each student'), [8, 10, 12, 15, 20])}
     ${row('strict', L('Makin ketat setiap pusingan', 'Stricter each round'), L('Parti Kelas: tolak 0.75 s setiap pusingan', 'Parti Kelas: 0.75 s less each round'), [true, false], v => v ? L('Ya', 'On') : L('Tidak', 'Off'))}
-    <div class="row" style="margin-top:12px"><button class="btn ghost small" id="reset">${L('Set semula masa', 'Reset timing')}</button></div>
-    <div class="label">${L('PROFIL', 'PROFILES')}</div>
-    <p class="dim">${L('Kemajuan disimpan dalam pelayar ini sahaja.', 'Progress is saved in this browser only.')}</p>
+    <div class="row" style="margin-top:12px;justify-content:space-between"><button class="btn ghost small" id="reset">${L('Set semula masa', 'Reset timing')}</button><button class="btn" id="menu">${L('Siap', 'Done')}</button></div></div></section>
+    <div class="setside"><section class="panel" id="howto"><div class="ph"><span>${L('CARA BERMAIN', 'HOW TO PLAY')}</span></div><div class="pb"><ol class="how">
+      <li>${L('Pilih cikgu (subjek) dan bahasa BM atau EN.', 'Pick a cikgu (subject) and BM or EN.')}</li>
+      <li>${L(`Baca takrifan, taip istilahnya dalam ${THINK} saat.`, `Read the definition, type the term within ${THINK} seconds.`)}</li>
+      <li>${L('Betul = kenderaan memecut. Ejaan hampir diterima; istilah berkaitan beri petunjuk.', 'Right = your ride boosts. Near spellings count; related terms give a hint.')}</li>
+      <li>${L('Pergi lebih jauh untuk naik taraf: basikal mainan hingga kapal angkasa.', 'Go further to upgrade: toy bike all the way to spaceship.')}</li></ol></div></section>
+    <section class="panel"><div class="ph"><span>${L('PROFIL', 'PROFILES')}</span><span>${L('Dalam pelayar ini', 'This browser only')}</span></div><div class="pb">
     <ul class="list">${ids.map(id => { const p = S.profiles[id]; return `<li class="row" style="justify-content:space-between"><span><b>${esc(p.name)}</b> · ${rank(p.xp)} · ${p.xp} XP · ${L('Rekod', 'Best')} ${Scene.fmt(p.bestAlt)}</span><span class="row">${id === S.cur ? `<span class="dim">${L('Aktif', 'Active')}</span>` : `<button class="btn small" data-use="${id}">${L('Guna', 'Use')}</button>`}${ids.length > 1 ? `<button class="btn ghost small" data-del="${id}">${L('Padam', 'Delete')}</button>` : ''}</span></li>`; }).join('')}</ul>
-    <form class="setup-row" id="nf"><input id="nn" maxlength="14" placeholder="${L('Nama profil baru', 'New profile name')}" aria-label="${L('Nama profil baru', 'New profile name')}"><button class="btn">${L('Tambah', 'Add')}</button></form>
-    <div class="row" style="margin-top:18px"><button class="btn" id="menu">${L('Siap', 'Done')}</button></div></div></section>`;
+    <form class="setup-row" id="nf"><input id="nn" maxlength="14" placeholder="${L('Nama profil baru', 'New profile name')}" aria-label="${L('Nama profil baru', 'New profile name')}"><button class="btn small">${L('Tambah', 'Add')}</button></form></div></section></div></div>`;
+  if (focus === 'how') $('#howto').scrollIntoView({ block: 'nearest' });
   app.querySelectorAll('[data-key]').forEach(b => b.onclick = () => {
     const k = b.dataset.key; S.set[k] = k === 'strict' ? b.dataset.v === 'true' : +b.dataset.v;
     applySettings(); save(); Sound.click(); settings();
@@ -549,19 +554,6 @@ function settings() {
     const name = $('#nn').value.trim(); if (!name) return;
     const id = 'p' + Date.now(); S.profiles[id] = newProfile(name); S.cur = id; save(); settings();
   };
-  $('#menu').onclick = home;
-}
-
-// ---------- How to play ----------
-function howto() {
-  stop(); redraw = howto; top(); sky('home', `<div class="hero"><h1 class="logo" style="font-size:clamp(34px,6vw,64px)">${L('CARA MAIN', 'HOW TO PLAY')}</h1></div>`);
-  if (home.fresh !== false) calmScene(P().bestAlt); home.fresh = false;
-  app.innerHTML = `<section class="panel"><div class="ph"><span>${L('CARA BERMAIN', 'HOW TO PLAY')}</span></div><div class="pb"><ol class="how">
-      <li>${L('Pilih cikgu (subjek) dan bahasa BM atau EN.', 'Pick a cikgu (subject) and BM or EN.')}</li>
-      <li>${L(`Baca takrifan, taip istilahnya dalam ${THINK} saat.`, `Read the definition, type the term within ${THINK} seconds.`)}</li>
-      <li>${L('Betul = kenderaan memecut. Ejaan hampir diterima; istilah berkaitan beri petunjuk.', 'Right = your ride boosts. Near spellings count; related terms give a hint.')}</li>
-      <li>${L('Pergi lebih jauh untuk naik taraf: basikal mainan hingga kapal angkasa.', 'Go further to upgrade: toy bike all the way to spaceship.')}</li></ol>
-    <div class="row" style="margin-top:18px"><button class="btn" id="menu">${L('Faham!', 'Got it!')}</button></div></div></section>`;
   $('#menu').onclick = home;
 }
 
