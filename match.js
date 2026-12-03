@@ -36,7 +36,17 @@
     return top;
   }
 
-  // -> {kind:'exact'|'fuzzy'|'hint'|'miss', word}
+  // Same word family: shared root of 5+ letters covering 60%+ of the shorter word
+  // ("immune" ~ "immunity", "diffuse" ~ "diffusion"). Used for a "close, try again" nudge, never a free point.
+  function family(g, list) {
+    for (const w of list) for (const a of norm(w).split(' ')) for (const b of g.split(' ')) {
+      let k = 0; while (k < a.length && a[k] === b[k]) k++;
+      if (k >= 5 && k >= Math.ceil(.6 * Math.min(a.length, b.length)) && a !== b) return a.slice(0, k);
+    }
+    return null;
+  }
+
+  // -> {kind:'exact'|'fuzzy'|'hint'|'close'|'miss', word}
   function check(guess, accepts, related = []) {
     const g = key(guess);
     if (!g) return { kind: 'miss' };
@@ -47,6 +57,8 @@
     const n = norm(guess), fa = best(g, n, accepts), fr = best(g, n, related);
     if (fr.word && fr.d <= allowed(key(fr.word)) && fr.d <= fa.d) return { kind: 'hint', word: fr.word };
     if (fa.word && fa.d <= allowed(key(fa.word))) return { kind: 'fuzzy', word: fa.word };
+    const r2 = family(n, accepts);
+    if (r2) return { kind: 'close', word: r2 };
     return { kind: 'miss' };
   }
 
