@@ -64,6 +64,8 @@ const MAPS = {
   boy: ['................', '....HHHHHHHH....', '...HHHHHHHHHH...', '...HSSSSSSSSH...', '....SESSSSES....', '....SSSSSSSS....', '.....SSMMSS.....', '......SSSS......', '....WWWNNWWW....', '...WWWWNNWWWW...', '...WWWWNNWWWW...', '...SS.WNNW.SS...', '....PPPPPPPP....', '....PP....PP....', '....PP....PP....', '...KKK....KKK...'],
   girl: ['................', '....HHHHHHHH....', '...HHHHHHHHHHH..', '...HSSSSSSSSHHH.', '...HSESSSSESHHH.', '...HSSSSSSSSH.H.', '....SSSMMSSS..H.', '......SSSS......', '....WWWWWWWW....', '...WWWWWWWWWW...', '...WWWWWWWWWW...', '...SWWWWWWWWS...', '....PPPPPPPP....', '...PPPPPPPPPP...', '...PPPPPPPPPP...', '....KK....KK....'],
   bomb: ['..........Y.....', '.........YOY....', '..........F.....', '.........F......', '....WWWWWF......', '...WWWWWWWWW....', '...WLLLLLLLW....', '...WWWWWWWWW....', '...WLLLLLLWW....', '...WWWWWWWWW....', '...WLLLLLLLW....', '...WWWWWWWWW....', '...WLLLLWWWW....', '...WWWWWWWWW....', '...WWWWWRRRW....'],
+  calendar: ['..K.......K...', '.RRRRRRRRRRRR.', '.RRRRRRRRRRRR.', '.WWWWWWWWWWWW.', '.WGGWGGWGGWGG.', '.WWWWWWWWWWWW.', '.WGGWGGWYYWGG.', '.WWWWWWWYYWWW.', '.WGGWGGWGGWGG.', '.WWWWWWWWWWWW.', '.WGGWGGWWWWWW.', '.WWWWWWWWWWWW.'],
+  paper: ['.WWWWWWWWWWW..', '.WWRRWWWWWWW..', '.WRWWRWWRWWW..', '.WRRRRWRRRWW..', '.WRWWRWWRWWW..', '.WRWWRWWWWWW..', '.WWWWWWWWWWW..', '.WLLLLLLLLWW..', '.WWWWWWWWWWW..', '.WLLLLLLLWWW..', '.WWWWWWWWWWW..', '.WLLLLLWWWWW..', '.WWWWWWWWWWW..'],
   heart: ['.RR.RR.', 'RRRRRRR', 'RRRRRRR', '.RRRRR.', '..RRR..', '...R...'],
 };
 const BASE = { H: '#2b1d14', E: '#141414', M: '#a8473f', G: '#1d1d1d', W: '#f6f5ef', N: '#1f5c3a', P: '#24543b', K: '#ededed', T: '#f7f7f7', L: '#8ea3c4', F: '#7a4a22', Y: '#ffd23f', O: '#ff9f1c', R: '#e63946', S: '#c68863', C: '#d1495b' };
@@ -186,10 +188,13 @@ function home() {
       ${BANK.subjects.map(s => `<button class="cikgu ${S.sub === s.id ? 'on' : ''}" data-sub="${s.id}" aria-pressed="${S.sub === s.id}"><img class="px" src="${teacher(s)}" alt=""><b>${subName(s)}</b><small>${s.langs.length > 1 ? 'BM · EN' : 'BM'} · ${count(s.id)}</small></button>`).join('')}
       <button class="cikgu ${S.sub === 'all' ? 'on' : ''}" data-sub="all" aria-pressed="${S.sub === 'all'}"><img class="px" src="${avatar(0)}" alt=""><b>${L('Semua', 'All')}</b><small>${L('CAMPUR', 'MIXED')}</small></button>
     </div>
-    <button class="feat" data-m="party"><span class="t">${L('BARU · RAMAI PEMAIN', 'NEW · MULTIPLAYER')}</span><img class="px" src="${sprite('bomb')}" alt=""><span><b>${L('PARTI KELAS', 'CLASS PARTY')}</b><small>${L('2–6 pemain · satu peranti · jawab sebelum cikgu ambil rotan', '2–6 players · one device · answer before cikgu grabs the rotan')}</small></span><span class="n cap">▶</span></button>
+    <button class="feat" data-m="party"><span class="t">${L('BARU · RAMAI PEMAIN', 'NEW · MULTIPLAYER')}</span><img class="px" src="${teacherFrames(SUB[S.sub] || BANK.subjects[0])[3].toDataURL()}" alt=""><span><b>${L('PARTI KELAS', 'CLASS PARTY')}</b><small>${L('2–6 pemain · satu peranti · jawab sebelum cikgu ambil rotan', '2–6 players · one device · answer before cikgu grabs the rotan')}</small></span><span class="n cap">▶</span></button>
     <button class="btn big" data-m="practice"><i>▶</i> ${L('MULA PECUT', 'START RACE')} <i>▶</i></button>
-    <div class="foot"><span class="dim cap">${L('Hari', 'Day')} #${dayNo()} · ${ba ? L('Rekod', 'Best') + ' ' + Scene.fmt(ba) : L('Tiada rekod lagi', 'No record yet')}</span>
-      <div class="row"><button class="btn ghost small" data-m="daily">${L('Cabaran Harian', 'Daily Challenge')}${done != null ? ' ✓' : ''}</button><button class="btn ghost small" data-m="exam">${L('Ujian SPM', 'SPM Test')}</button></div></div>`;
+    <div class="modes2">
+      <button class="mcard" data-m="daily"><img class="px" src="${sprite('calendar', { G: '#c9d1dc', Y: '#ffcc29', K: '#59607a' })}" alt=""><span><b>${L('Cabaran Harian', 'Daily Challenge')}</b><small>${L('Hari', 'Day')} #${dayNo()} · ${done != null ? `<em class="ok">✓ ${Scene.fmt(done * 10)}</em>` : L('7 soalan, sama untuk semua', '7 questions, same for everyone')}</small></span><i>▶</i></button>
+      <button class="mcard" data-m="exam"><img class="px" src="${sprite('paper', { L: '#8ea3c4' })}" alt=""><span><b>${L('Ujian SPM', 'SPM Test')}</b><small>${L('10 objektif · gred anggaran', '10 objective · estimated grade')}</small></span><i>▶</i></button>
+    </div>
+    <p class="dim cap foot">${ba ? L('Rekod terjauh', 'Best distance') + ': ' + Scene.fmt(ba) + ' · ' + vehName(ba) : L('Tiada rekod lagi', 'No record yet')}</p>`;
   app.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { S.sub = b.dataset.sub; save(); Sound.click(); home(); });
   const go = { practice: () => runTerms('practice', pickPractice()), daily: () => runTerms('daily', pickDaily()), exam: () => runExam(pickExam()), party: partySetup };
   app.querySelectorAll('[data-m]').forEach(b => b.onclick = go[b.dataset.m]);
