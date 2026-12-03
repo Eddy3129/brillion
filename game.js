@@ -129,11 +129,16 @@ const stop = () => { clearInterval(tick); clearTimeout(later); tick = later = nu
 function top() {
   topbar.innerHTML = `${['ms', 'en'].map(l => `<button class="ib ${S.lang === l ? 'on' : ''}" data-lang="${l}" aria-pressed="${S.lang === l}">${l === 'ms' ? 'BM' : 'EN'}</button>`).join('')}
     <button class="ib" id="mute" aria-pressed="${!S.mute}">${S.mute ? L('BUNYI: TUTUP', 'SOUND: OFF') : L('BUNYI: BUKA', 'SOUND: ON')}</button>
+    <button class="ib icon" id="gear" aria-label="${L('Tetapan', 'Settings')}" title="${L('Tetapan', 'Settings')}">${gearSvg}</button>
     <button class="ib" id="prof">${esc(P().name)} · ${P().xp} XP</button>`;
   topbar.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; Scene.lang = S.lang; document.documentElement.lang = S.lang; save(); redraw(); });
   $('#mute').onclick = () => { S.mute = !S.mute; Sound.muted = S.mute; save(); top(); };
   $('#prof').onclick = profiles;
+  $('#gear').onclick = settings;
 }
+// Pixel gear icon as crisp SVG rects (no icon font, no emoji)
+const GEAR = ['....XXXX....', '....XXXX....', '.XX.XXXX.XX.', '.XXXXXXXXXX.', '..XXXXXXXX..', 'XXXXX..XXXXX', 'XXXXX..XXXXX', '..XXXXXXXX..', '.XXXXXXXXXX.', '.XX.XXXX.XX.', '....XXXX....', '....XXXX....'];
+const gearSvg = `<svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor">${GEAR.flatMap((r, y) => [...r].map((c, x) => c === 'X' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : '')).join('')}</svg>`;
 const shake = el => { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); };
 async function copy(text, btn) {
   try { await navigator.clipboard.writeText(text); btn.textContent = L('Disalin!', 'Copied!'); }
@@ -184,9 +189,9 @@ function home() {
     <button class="feat" data-m="party"><span class="t">${L('BARU · RAMAI PEMAIN', 'NEW · MULTIPLAYER')}</span><img class="px" src="${sprite('bomb')}" alt=""><span><b>${L('PARTI KELAS', 'CLASS PARTY')}</b><small>${L('2–6 pemain · satu peranti · jawab sebelum cikgu ambil rotan', '2–6 players · one device · answer before cikgu grabs the rotan')}</small></span><span class="n cap">▶</span></button>
     <button class="btn big" data-m="practice"><i>▶</i> ${L('MULA PECUT', 'START RACE')} <i>▶</i></button>
     <div class="foot"><span class="dim cap">${L('Hari', 'Day')} #${dayNo()} · ${ba ? L('Rekod', 'Best') + ' ' + Scene.fmt(ba) : L('Tiada rekod lagi', 'No record yet')}</span>
-      <div class="row"><button class="btn ghost small" data-m="settings">${L('Tetapan', 'Settings')}</button><button class="btn ghost small" data-m="daily">${L('Cabaran Harian', 'Daily Challenge')}${done != null ? ' ✓' : ''}</button><button class="btn ghost small" data-m="exam">${L('Ujian SPM', 'SPM Test')}</button></div></div>`;
+      <div class="row"><button class="btn ghost small" data-m="daily">${L('Cabaran Harian', 'Daily Challenge')}${done != null ? ' ✓' : ''}</button><button class="btn ghost small" data-m="exam">${L('Ujian SPM', 'SPM Test')}</button></div></div>`;
   app.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { S.sub = b.dataset.sub; save(); Sound.click(); home(); });
-  const go = { practice: () => runTerms('practice', pickPractice()), daily: () => runTerms('daily', pickDaily()), exam: () => runExam(pickExam()), party: partySetup, settings };
+  const go = { practice: () => runTerms('practice', pickPractice()), daily: () => runTerms('daily', pickDaily()), exam: () => runExam(pickExam()), party: partySetup };
   app.querySelectorAll('[data-m]').forEach(b => b.onclick = go[b.dataset.m]);
   if (!home.animated) { home.animated = true; tw(g => { g.from('.logo', { y: -80, opacity: 0, duration: .9, ease: 'bounce.out' }); g.from('.tag1,.tag2', { opacity: 0, y: 10, duration: .5, delay: .5, stagger: .12 }); g.from('#app > *', { opacity: 0, y: 24, duration: .45, delay: .3, stagger: .07, ease: 'back.out(1.6)' }); }); }
 }
