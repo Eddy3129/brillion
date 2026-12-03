@@ -27,6 +27,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;bac
 .icons{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .ib{font:700 13px Silkscreen,monospace;background:rgba(16,19,28,.78);color:var(--chalk);border:2px solid #3a4a62;min-height:40px;padding:6px 10px;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
 .ib.on{background:var(--yel);color:var(--ink);border-color:var(--ink)}
+.ib.icon{display:grid;place-items:center;min-width:40px;padding:6px}.ib.icon:hover svg{animation:spin 1s steps(4) infinite}@keyframes spin{to{transform:rotate(90deg)}}
 .ib:hover{border-color:var(--yel)}
 #hud{position:relative;height:clamp(280px,52vh,470px);pointer-events:none;text-shadow:2px 2px 0 var(--ink)}
 #hud.play{height:clamp(200px,40vh,360px)}
