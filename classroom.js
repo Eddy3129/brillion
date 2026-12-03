@@ -26,15 +26,17 @@ const Classroom = (() => {
     const n = st.players.length;
     // biggest zoom (2, 1.5, 1), then 2 rows before 1, where the cikgu fits and desk rows don't overlap
     let z, side, home, y0, y1, rows, perRow, ok = false;
-    fit: for (z of [2, 1.5, 1]) for (rows of (n > 3 ? [2, 1] : [1])) {
+    // cap: the cikgu (48 sprite px) never taller than ~17% of the screen
+    const zs = [1.5, 1.25, 1, .75].filter(v => v * 48 * PX <= H * PX * .17 + 1);
+    fit: for (z of (zs.length ? zs : [.75])) for (rows of (n > 3 ? [2, 1] : [1])) {
       perRow = Math.ceil(n / rows);
       side = bt.l >= 48 * z + 4;
       home = side ? { x: Math.round(bt.l - 24 * z - 2), y: floorY + 8 } : { x: Math.round(Math.max(26 * z, bt.l + 26 * z)), y: Math.round(bt.b + 46 * z) };
       y0 = side ? floorY + 46 * z : home.y + 44 * z; y1 = Math.max(y0, dockTop - 26 * z);
-      ok = perRow * 62 * z <= W - 16 && (rows === 1 || y1 - y0 >= 64 * z);
+      ok = perRow * 62 * z <= W - 16 && y0 + 24 * z <= dockTop - 2 && (rows === 1 || y1 - y0 >= 64 * z);
       if (ok) break fit;
     }
-    if (!ok) { z = 1; rows = n > 3 && W < 6 * 62 ? 2 : 1; perRow = Math.ceil(n / rows); } // squeeze: last resort
+    if (!ok) { z = zs.at(-1) || .75; rows = n > 3 && W < 6 * 62 ? 2 : 1; perRow = Math.ceil(n / rows); } // squeeze: last resort
     const gap = Math.min(110 * z, (W - 16) / perRow);
     const desks = st.players.map((_, i) => {
       const r = Math.floor(i / perRow), c = i % perRow, inRow = r === rows - 1 ? n - perRow * (rows - 1) : perRow;
@@ -144,16 +146,16 @@ const Classroom = (() => {
       if (sw && sw.i === i && sw.t > .4 && sw.t < 1.3) rect(d.x + 8 * z, d.y - 3 * z, 6 * z, 3 * z, '#c68863'); // palm out on the desk
       // name, hearts, merit pips
       const ny = d.y - 34 * z, hs = Math.round(z);
-      text(p.name.slice(0, 10), d.x, ny, active ? '#ffd23f' : out ? '#9fb0c3' : '#ffffff', Math.round(7 * z));
+      text(p.name.slice(0, 10), d.x, ny, active ? '#ffd23f' : out ? '#9fb0c3' : '#ffffff', Math.max(7, Math.round(7 * z)));
       for (let h = 0; h < 3; h++) heart(d.x - 12 * hs + h * 9 * hs, ny + 3, h < p.hp ? '#ff4d5e' : '#59607a', hs);
       for (let m = 0; m < 3; m++) rect(d.x - 7 * z + m * 5 * z, ny + 3 + 7 * hs, 4 * z, 2 * z, m < p.merit ? '#6ee7a0' : 'rgba(16,19,28,.4)');
-      if (out) text(st.outLabel, d.x, d.y + 10 * z, '#ff4d5e', Math.round(7 * z));
+      if (out) text(st.outLabel, d.x, d.y + 10 * z, '#ff4d5e', Math.max(7, Math.round(7 * z)));
       if (active) {
         const ay = ny - 14 * z + Math.round(Math.sin(t * 6) * 2);
         rect(d.x - 3 * z, ay, 7 * z, 2 * z, '#ffd23f'); rect(d.x - 2 * z, ay + 2 * z, 5 * z, 2 * z, '#ffd23f'); rect(d.x - z, ay + 4 * z, 3 * z, 2 * z, '#ffd23f');
         if (st.typing) { rect(d.x + 16 * z, d.y - 30 * z, 16 * z, 9 * z, '#ffffff'); for (let k = 0; k < 3; k++) if ((t * 4 + k) % 3 < 2) rect(d.x + (19 + k * 4) * z, d.y - 27 * z, 2 * z, 2 * z, '#10131c'); }
       }
-      if (hitNow) text('ADUH!', d.x + 24 * z, d.y - 36 * z, '#ff4d5e', Math.round(9 * z), 'left');
+      if (hitNow) text('ADUH!', d.x + 24 * z, d.y - 36 * z, '#ff4d5e', Math.max(9, Math.round(9 * z)), 'left');
     }
     // teacher: redder face + rotan as the clock runs out
     const lvl = sw ? 3 : Math.min(3, Math.floor(st.anger * 3.99));

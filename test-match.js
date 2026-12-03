@@ -22,4 +22,13 @@ assert.equal(check('Alkalis', ['alkali'], ['base']).kind, 'exact');
 assert.equal(check('antibodies', ['antibody', 'antibodi'], ['antigen']).kind, 'exact');
 assert.equal(check('specific heat capasity', ['specific heat capacity'], ['heat capacity']).kind, 'fuzzy');
 
+// word family -> "close" nudge, not a point
+const imm = ['immunity', 'keimunan', 'imuniti'];
+assert.deepEqual(check('immune system', imm, []), { kind: 'close', word: 'immun' });
+assert.equal(check('diffuse', ['diffusion', 'resapan'], []).kind, 'close');
+assert.equal(check('neutral', ['neutralisation', 'peneutralan'], []).kind, 'close');
+assert.equal(check('system', imm, []).kind, 'miss');
+assert.equal(check('imm', imm, []).kind, 'miss');                        // too short to count as a root
+assert.equal(check('immune system', imm, ['immune system']).kind, 'hint'); // explicit hint wins
+
 console.log('match.js: all checks pass');

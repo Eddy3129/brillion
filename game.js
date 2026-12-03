@@ -46,6 +46,7 @@ const side = q => q[S.lang] || q.ms;                    // BM-only subjects fall
 const accepts = q => [q.en?.[1], q.ms[1], ...(q.alt || [])].filter(Boolean); // either language is accepted
 const related = q => Object.keys(q.rel || {});
 const hintFor = (q, w) => q.rel[w][S.lang === 'en' ? 0 : 1];
+const closeMsg = rt => L(`Hampir! Keluarga perkataan betul (${esc(rt)}…), tapi istilah tepat lain sikit.`, `Close! Right word family (${esc(rt)}…), but not the exact term.`);
 const inSub = list => S.sub === 'all' ? list : list.filter(q => q.s === S.sub);
 const count = id => BANK.terms.filter(q => q.s === id).length + BANK.mcq.filter(q => q.s === id).length;
 const RANKS = [[0, 'Murid Baru', 'New Student'], [500, 'Pengawas', 'Prefect'], [1500, 'Ketua Kelas', 'Class Monitor'], [3500, 'Pelajar Cemerlang', 'Top Student'], [7000, 'Straight A+', 'Straight A+']];
@@ -232,8 +233,8 @@ function runTerms(mode, qs) {
   function submit() {
     const q = qs[i], inp = $('#in'); if (!inp.value.trim()) return;
     const r = KKMatch.check(inp.value, accepts(q), related(q));
-    if (r.kind === 'hint') { // near-miss: show the hint, keep the clock running
-      Sound.hint(); Scene.shake(1.5); hint = esc(hintFor(q, r.word)); $('#fb').innerHTML = hint; shake(inp); inp.select();
+    if (r.kind === 'hint' || r.kind === 'close') { // near-miss: show the hint, keep the clock running
+      Sound.hint(); Scene.shake(1.5); hint = r.kind === 'close' ? closeMsg(r.word) : esc(hintFor(q, r.word)); $('#fb').innerHTML = hint; shake(inp); inp.select();
       tw(g => g.fromTo('#fb', { scale: 1.15 }, { scale: 1, duration: .3, ease: 'back.out(3)' }));
       return;
     }
@@ -454,7 +455,7 @@ function partyPlay() {
       let m = `<span style="color:var(--ok)">${esc(p.name)}: ${L('Betul!', 'Correct!')} <b>${esc(side(q)[1])}</b></span>`;
       if (p.merit >= 3) { p.merit = 0; if (p.hp < 3) { p.hp++; setTimeout(Sound.merit, 250); m += ` · <span style="color:var(--yel)">${L('3 merit = +1 nyawa!', '3 merits = +1 life!')}</span>`; } }
       pass(); turn(m); Classroom.say(L('Bagus!', 'Good!'), 1);
-    } else if (r.kind === 'hint') { Sound.hint(); $('#fb').innerHTML = `<span style="color:var(--yel)">${esc(hintFor(q, r.word))}</span>`; inp.select(); }
+    } else if (r.kind === 'hint' || r.kind === 'close') { Sound.hint(); $('#fb').innerHTML = `<span style="color:var(--yel)">${r.kind === 'close' ? closeMsg(r.word) : esc(hintFor(q, r.word))}</span>`; inp.select(); }
     else {
       Sound.wrong(); shake(inp); inp.select(); Scene.shake(4);
       const had = p.merit; p.merit = Math.max(0, p.merit - 1); left = Math.max(.1, left - 1);
