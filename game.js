@@ -468,6 +468,9 @@ function partyPlay() {
     const p = pl[cur];
     msg = `<span style="color:var(--red)">${L('Masa tamat!', 'Time up!')} ${L('Jawapan', 'Answer')}: <b>${esc(side(q)[1])}</b></span>`;
     draw(); Classroom.set({ anger: 1, typing: false }); Classroom.say(L('Hulur tangan!', 'Hand out!'), 1);
+    // write the answer on the board in yellow chalk while the cikgu walks over
+    $('#board').insertAdjacentHTML('beforeend', `<p class="chalk anschalk">${L('Jawapan', 'Answer')}: <b>${esc(side(q)[1])}</b></p>`);
+    tw(g => g.from('.anschalk', { opacity: 0, duration: .5, ease: 'steps(8)' }));
     Classroom.swat(cur, () => { Sound.swat(); setTimeout(Sound.ouch, 140); Scene.shake(10); p.hp--; p.merit = 0; },
       () => { if (alive().length <= 1) return win(); const keep = msg + (p.hp <= 0 ? ` · ${esc(p.name)} ${L('keluar kelas!', 'is out!')}` : ''); pass(); turn(keep); });
   }
