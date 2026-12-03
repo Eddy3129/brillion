@@ -4,7 +4,7 @@ A pixel-art revision game for Malaysian SPM students. Read a definition, type th
 
 - **Modes:** Latih Tubi (practice with spaced repetition), Cabaran Harian (same 7 questions for everyone each day), Ujian Gaya SPM (objective test with estimated grade), Parti Kelas (2–6 players on one device in a pixel classroom).
 - **Bilingual:** BM and English (Sejarah is BM only). Answers are accepted in either language, with tight typo tolerance and hints for near-miss terms.
-- **Saves:** progress stays in the browser (localStorage), with JSON export/import.
+- **Saves:** progress stays in the browser (localStorage). No import, so players can't edit their own XP.
 
 ## Run
 

@@ -27,7 +27,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;bac
 .icons{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .ib{font:700 13px Silkscreen,monospace;background:rgba(16,19,28,.78);color:var(--chalk);border:2px solid #3a4a62;min-height:40px;padding:6px 10px;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
 .ib.on{background:var(--yel);color:var(--ink);border-color:var(--ink)}
-.ib.icon{display:grid;place-items:center;min-width:40px;padding:6px}.ib.icon:hover svg{animation:spin 1s steps(4) infinite}@keyframes spin{to{transform:rotate(90deg)}}
+.ib.icon{display:grid;place-items:center;min-width:40px;padding:6px}#gear:hover svg{animation:spin 1s steps(4) infinite}@keyframes spin{to{transform:rotate(90deg)}}
 .ib:hover{border-color:var(--yel)}
 #hud{position:relative;height:clamp(280px,52vh,470px);pointer-events:none;text-shadow:2px 2px 0 var(--ink)}
 #hud.play{height:clamp(200px,40vh,360px)}
@@ -85,9 +85,7 @@ button,input,textarea{font:inherit;font-size:17px}
 .mcard:hover{border-color:var(--yel);transform:translateY(-2px)}.mcard:hover img{animation:bob .4s steps(2) infinite}
 .mcard img{width:52px;height:52px}.mcard b{display:block;font:700 clamp(16px,2vw,20px) Silkscreen,monospace;letter-spacing:.08em}
 .mcard small{display:block;color:var(--dim);font-size:14px;margin-top:2px}.mcard em{font-style:normal;color:var(--ok)}.mcard i{font-style:normal;color:var(--yel)}
-.how{margin-top:0}.how summary{cursor:pointer;font:700 13px Silkscreen,monospace;letter-spacing:.2em;color:var(--dim);list-style:none}
-.how summary::-webkit-details-marker{display:none}.how[open] summary{color:var(--yel)}
-.how ol{margin:8px 0 0;padding-left:22px;color:#dbe5f0;max-width:66ch}
+.how{margin:0;padding-left:22px;color:#dbe5f0;max-width:66ch;line-height:1.7}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .stage{display:flex;gap:18px;align-items:flex-start}
 .stage>img{width:96px;height:96px;flex:none}
