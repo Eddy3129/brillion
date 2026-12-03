@@ -17,7 +17,7 @@ function seeded(str) { // deterministic RNG so every player gets the same daily 
 const DEFAULT_SET = { think: 10, next: 3, party: 12, strict: true };
 let THINK = DEFAULT_SET.think, NEXT = DEFAULT_SET.next;
 
-// ---------- Save: one versioned localStorage key, JSON export/import, backup before import ----------
+// ---------- Save: one versioned localStorage key ----------
 const KEY = 'brillion.save', VER = 1, memStore = {};
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return memStore[k] ?? null; } },
@@ -130,17 +130,16 @@ let tick = null, later = null, redraw = () => {};
 const stop = () => { clearInterval(tick); clearTimeout(later); tick = later = null; document.onkeydown = null; Scene.tension(0); Scene.custom = null; $('#ov').innerHTML = ''; };
 function top() {
   topbar.innerHTML = `${['ms', 'en'].map(l => `<button class="ib ${S.lang === l ? 'on' : ''}" data-lang="${l}" aria-pressed="${S.lang === l}">${l === 'ms' ? 'BM' : 'EN'}</button>`).join('')}
-    <button class="ib" id="mute" aria-pressed="${!S.mute}">${S.mute ? L('BUNYI: TUTUP', 'SOUND: OFF') : L('BUNYI: BUKA', 'SOUND: ON')}</button>
-    <button class="ib icon" id="gear" aria-label="${L('Tetapan', 'Settings')}" title="${L('Tetapan', 'Settings')}">${gearSvg}</button>
-    <button class="ib" id="prof">${esc(P().name)} · ${P().xp} XP</button>`;
+    <button class="ib icon" id="help" aria-label="${L('Cara bermain', 'How to play')}" title="${L('Cara bermain', 'How to play')}">${pix(HELP)}</button>
+    <button class="ib icon" id="gear" aria-label="${L('Tetapan', 'Settings')}" title="${L('Tetapan', 'Settings')}">${pix(GEAR)}</button>`;
   topbar.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; Scene.lang = S.lang; document.documentElement.lang = S.lang; save(); redraw(); });
-  $('#mute').onclick = () => { S.mute = !S.mute; Sound.muted = S.mute; save(); top(); };
-  $('#prof').onclick = profiles;
+  $('#help').onclick = howto;
   $('#gear').onclick = settings;
 }
-// Pixel gear icon as crisp SVG rects (no icon font, no emoji)
+// Pixel icons as crisp SVG rects (no icon font, no emoji)
 const GEAR = ['....XXXX....', '....XXXX....', '.XX.XXXX.XX.', '.XXXXXXXXXX.', '..XXXXXXXX..', 'XXXXX..XXXXX', 'XXXXX..XXXXX', '..XXXXXXXX..', '.XXXXXXXXXX.', '.XX.XXXX.XX.', '....XXXX....', '....XXXX....'];
-const gearSvg = `<svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor">${GEAR.flatMap((r, y) => [...r].map((c, x) => c === 'X' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : '')).join('')}</svg>`;
+const HELP = ['...XXXXXX...', '..XXXXXXXX..', '.XXX....XXX.', '.XXX....XXX.', '........XXX.', '......XXXX..', '.....XXXX...', '.....XXX....', '.....XXX....', '............', '.....XXX....', '.....XXX....'];
+const pix = rows => `<svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor">${rows.flatMap((r, y) => [...r].map((c, x) => c === 'X' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : '')).join('')}</svg>`;
 const shake = el => { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); };
 async function copy(text, btn) {
   try { await navigator.clipboard.writeText(text); btn.textContent = L('Disalin!', 'Copied!'); }
@@ -178,11 +177,6 @@ function home() {
     <div class="tag1">${L('ULANG KAJI SPM · PECUT KE A+', 'SPM REVISION · RACE TO A+')}</div>
     <div class="tag2">${L(`${THINK} saat setiap soalan · jawapan betul = pecutan nitro`, `${THINK} seconds a question · right answer = nitro boost`)}</div></div>`);
   app.innerHTML = `
-    <details class="how"><summary>▸ ${L('CARA BERMAIN', 'HOW TO PLAY')}</summary><ol>
-      <li>${L('Pilih cikgu (subjek) dan bahasa BM atau EN.', 'Pick a cikgu (subject) and BM or EN.')}</li>
-      <li>${L(`Baca takrifan, taip istilahnya dalam ${THINK} saat.`, `Read the definition, type the term within ${THINK} seconds.`)}</li>
-      <li>${L('Betul = kenderaan memecut. Ejaan hampir diterima; istilah berkaitan beri petunjuk.', 'Right = your ride boosts. Near spellings count; related terms give a hint.')}</li>
-      <li>${L('Pergi lebih jauh untuk naik taraf: basikal mainan hingga kapal angkasa.', 'Go further to upgrade: toy bike all the way to spaceship.')}</li></ol></details>
     <div class="label">${L('PILIH CIKGU', 'PICK YOUR CIKGU')}</div>
     <div class="cikgus">
       ${BANK.subjects.map(s => `<button class="cikgu ${S.sub === s.id ? 'on' : ''}" data-sub="${s.id}" aria-pressed="${S.sub === s.id}"><img class="px" src="${teacher(s)}" alt=""><b>${subName(s)}</b><small>${s.langs.length > 1 ? 'BM · EN' : 'BM'} · ${count(s.id)}</small></button>`).join('')}
@@ -517,72 +511,57 @@ function partyPlay() {
   }, 100);
 }
 
-// ---------- Settings: timing knobs, saved with the profile data ----------
+// ---------- Settings: sound, timing, profiles (read-only stats; no import, so no editing your own XP) ----------
 function settings() {
   stop(); redraw = settings; top(); sky('home', `<div class="hero"><h1 class="logo" style="font-size:clamp(34px,6vw,64px)">${L('TETAPAN', 'SETTINGS')}</h1></div>`);
   if (home.fresh !== false) calmScene(P().bestAlt); home.fresh = false;
-  const row = (key, label, note, opts, fmt = v => v + ' s') => `<div class="setrow"><div><b>${label}</b><small>${note}</small></div>
-    <div class="seg2" role="group" aria-label="${label}">${opts.map(v => `<button class="${S.set[key] === v ? 'on' : ''}" data-key="${key}" data-v="${v}" aria-pressed="${S.set[key] === v}">${fmt(v)}</button>`).join('')}</div></div>`;
+  const seg = (label, note, attr, opts) => `<div class="setrow"><div><b>${label}</b><small>${note}</small></div>
+    <div class="seg2" role="group" aria-label="${label}">${opts.map(([v, txt, on]) => `<button class="${on ? 'on' : ''}" ${attr}="${v}" aria-pressed="${on}">${txt}</button>`).join('')}</div></div>`;
+  const row = (key, label, note, opts, fmt = v => v + ' s') => seg(label, note, `data-key="${key}" data-v`, opts.map(v => [v, fmt(v), S.set[key] === v]));
+  const ids = Object.keys(S.profiles);
   app.innerHTML = `<section class="panel"><div class="ph"><span>${L('TETAPAN', 'SETTINGS')}</span><span>${L('Disimpan automatik', 'Saved automatically')}</span></div><div class="pb">
+    ${seg(L('Bunyi', 'Sound'), L('Kesan bunyi dan enjin', 'Sound effects and engine'), 'data-mute', [[0, L('Buka', 'On'), !S.mute], [1, L('Tutup', 'Off'), S.mute]])}
     ${row('think', L('Masa menjawab', 'Answer time'), L('Latih Tubi, Cabaran Harian dan Ujian SPM', 'Practice, Daily Challenge and SPM Test'), [5, 7, 10, 15, 20])}
     ${row('next', L('Jeda sebelum soalan seterusnya', 'Gap before next question'), L('Selepas betul atau salah', 'After a right or wrong answer'), [2, 3, 5])}
     ${row('party', L('Masa giliran Parti Kelas', 'Parti Kelas turn time'), L('Masa permulaan untuk setiap murid', 'Starting time for each student'), [8, 10, 12, 15, 20])}
     ${row('strict', L('Makin ketat setiap pusingan', 'Stricter each round'), L('Parti Kelas: tolak 0.75 s setiap pusingan', 'Parti Kelas: 0.75 s less each round'), [true, false], v => v ? L('Ya', 'On') : L('Tidak', 'Off'))}
-    <div class="row" style="margin-top:18px"><button class="btn ghost small" id="reset">${L('Set semula', 'Reset')}</button><button class="btn" id="menu">${L('Siap', 'Done')}</button></div></div></section>`;
+    <div class="row" style="margin-top:12px"><button class="btn ghost small" id="reset">${L('Set semula masa', 'Reset timing')}</button></div>
+    <div class="label">${L('PROFIL', 'PROFILES')}</div>
+    <p class="dim">${L('Kemajuan disimpan dalam pelayar ini sahaja.', 'Progress is saved in this browser only.')}</p>
+    <ul class="list">${ids.map(id => { const p = S.profiles[id]; return `<li class="row" style="justify-content:space-between"><span><b>${esc(p.name)}</b> · ${rank(p.xp)} · ${p.xp} XP · ${L('Rekod', 'Best')} ${Scene.fmt(p.bestAlt)}</span><span class="row">${id === S.cur ? `<span class="dim">${L('Aktif', 'Active')}</span>` : `<button class="btn small" data-use="${id}">${L('Guna', 'Use')}</button>`}${ids.length > 1 ? `<button class="btn ghost small" data-del="${id}">${L('Padam', 'Delete')}</button>` : ''}</span></li>`; }).join('')}</ul>
+    <form class="setup-row" id="nf"><input id="nn" maxlength="14" placeholder="${L('Nama profil baru', 'New profile name')}" aria-label="${L('Nama profil baru', 'New profile name')}"><button class="btn">${L('Tambah', 'Add')}</button></form>
+    <div class="row" style="margin-top:18px"><button class="btn" id="menu">${L('Siap', 'Done')}</button></div></div></section>`;
   app.querySelectorAll('[data-key]').forEach(b => b.onclick = () => {
     const k = b.dataset.key; S.set[k] = k === 'strict' ? b.dataset.v === 'true' : +b.dataset.v;
     applySettings(); save(); Sound.click(); settings();
   });
+  app.querySelectorAll('[data-mute]').forEach(b => b.onclick = () => { S.mute = b.dataset.mute === '1'; Sound.muted = S.mute; save(); Sound.click(); settings(); });
   $('#reset').onclick = () => { S.set = { ...DEFAULT_SET }; applySettings(); save(); settings(); };
-  $('#menu').onclick = home;
-}
-
-// ---------- Profiles + save export/import ----------
-function profiles() {
-  stop(); redraw = profiles; top(); sky('home', `<div class="hero"><h1 class="logo" style="font-size:clamp(34px,6vw,64px)">${L('PROFIL', 'PROFILES')}</h1></div>`);
-  if (home.fresh !== false) calmScene(P().bestAlt); home.fresh = false;
-  const ids = Object.keys(S.profiles);
-  app.innerHTML = `<section class="panel"><div class="ph"><span>${L('PROFIL & SIMPANAN', 'PROFILES & SAVES')}</span></div><div class="pb">
-    <p class="dim">${L('Kemajuan disimpan dalam pelayar ini sahaja. Eksport untuk sandaran atau untuk pindah ke peranti lain.', 'Progress is saved in this browser only. Export it to back up or move to another device.')}</p>
-    <ul class="list">${ids.map(id => { const p = S.profiles[id]; return `<li class="row" style="justify-content:space-between"><span><b>${esc(p.name)}</b> · ${rank(p.xp)} · ${p.xp} XP · ${L('Rekod', 'Best')} ${Scene.fmt(p.bestAlt)}</span><span class="row">${id === S.cur ? `<span class="dim">${L('Aktif', 'Active')}</span>` : `<button class="btn small" data-use="${id}">${L('Guna', 'Use')}</button>`}${ids.length > 1 ? `<button class="btn ghost small" data-del="${id}">${L('Padam', 'Delete')}</button>` : ''}</span></li>`; }).join('')}</ul>
-    <form class="setup-row" id="nf"><input id="nn" maxlength="14" placeholder="${L('Nama profil baru', 'New profile name')}" aria-label="${L('Nama profil baru', 'New profile name')}"><button class="btn">${L('Tambah', 'Add')}</button></form>
-    <div class="label">${L('EKSPORT', 'EXPORT')}</div>
-    <textarea id="ex" readonly aria-label="${L('Data eksport', 'Export data')}">${esc(JSON.stringify(S))}</textarea>
-    <div class="row" style="margin-top:8px"><button class="btn small" id="cp">${L('Salin', 'Copy')}</button><button class="btn small ghost" id="dl">${L('Muat turun .json', 'Download .json')}</button></div>
-    <div class="label">IMPORT</div>
-    <textarea id="im" placeholder="${L('Tampal simpanan JSON di sini, atau pilih fail', 'Paste save JSON here, or choose a file')}" aria-label="${L('Data import', 'Import data')}"></textarea>
-    <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".json,application/json" aria-label="${L('Fail simpanan', 'Save file')}"><button class="btn small" id="doimp">${L('Import & ganti', 'Import & replace')}</button></div>
-    <p class="fb" id="pfb" aria-live="polite"></p>
-    <button class="btn ghost" id="menu">Menu</button></div></section>`;
-  const say = (ok, t) => { const el = $('#pfb'); el.style.color = ok ? 'var(--ok)' : 'var(--red)'; el.textContent = t; };
-  app.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { S.cur = b.dataset.use; save(); home.fresh = true; profiles(); });
+  app.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { S.cur = b.dataset.use; save(); home.fresh = true; settings(); });
   app.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
     if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = L('Tekan lagi untuk padam', 'Tap again to delete'); return; }
     delete S.profiles[b.dataset.del];
     if (!S.profiles[S.cur]) S.cur = Object.keys(S.profiles)[0];
-    save(); profiles();
+    save(); settings();
   });
   $('#nf').onsubmit = e => {
     e.preventDefault();
     const name = $('#nn').value.trim(); if (!name) return;
-    const id = 'p' + Date.now(); S.profiles[id] = newProfile(name); S.cur = id; save(); profiles();
+    const id = 'p' + Date.now(); S.profiles[id] = newProfile(name); S.cur = id; save(); settings();
   };
-  $('#cp').onclick = e => copy(JSON.stringify(S), e.target);
-  $('#dl').onclick = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }));
-    a.download = `brillion-save-${today()}.json`; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  };
-  $('#file').onchange = async e => { const f = e.target.files[0]; if (f) $('#im').value = await f.text(); };
-  $('#doimp').onclick = () => {
-    try {
-      const d = migrate(JSON.parse($('#im').value));
-      store.set(KEY + '.bak', JSON.stringify(S)); // keep the old save in case the import was a mistake
-      S = d; applySettings(); save(); profiles();
-      say(true, L('Diimport. Simpanan lama disandarkan sebagai brillion.save.bak.', 'Imported. Old save backed up as brillion.save.bak.'));
-    } catch { say(false, L('Bukan fail simpanan Brillion yang sah.', 'Not a valid Brillion save.')); }
-  };
+  $('#menu').onclick = home;
+}
+
+// ---------- How to play ----------
+function howto() {
+  stop(); redraw = howto; top(); sky('home', `<div class="hero"><h1 class="logo" style="font-size:clamp(34px,6vw,64px)">${L('CARA MAIN', 'HOW TO PLAY')}</h1></div>`);
+  if (home.fresh !== false) calmScene(P().bestAlt); home.fresh = false;
+  app.innerHTML = `<section class="panel"><div class="ph"><span>${L('CARA BERMAIN', 'HOW TO PLAY')}</span></div><div class="pb"><ol class="how">
+      <li>${L('Pilih cikgu (subjek) dan bahasa BM atau EN.', 'Pick a cikgu (subject) and BM or EN.')}</li>
+      <li>${L(`Baca takrifan, taip istilahnya dalam ${THINK} saat.`, `Read the definition, type the term within ${THINK} seconds.`)}</li>
+      <li>${L('Betul = kenderaan memecut. Ejaan hampir diterima; istilah berkaitan beri petunjuk.', 'Right = your ride boosts. Near spellings count; related terms give a hint.')}</li>
+      <li>${L('Pergi lebih jauh untuk naik taraf: basikal mainan hingga kapal angkasa.', 'Go further to upgrade: toy bike all the way to spaceship.')}</li></ol>
+    <div class="row" style="margin-top:18px"><button class="btn" id="menu">${L('Faham!', 'Got it!')}</button></div></div></section>`;
   $('#menu').onclick = home;
 }
 
