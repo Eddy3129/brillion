@@ -13,8 +13,9 @@ function seeded(str) { // deterministic RNG so every player gets the same daily 
   return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
 }
 
-// Timing. THINK = seconds to answer; NEXT = seconds before the next question auto-starts.
-const THINK = 7, NEXT = 3;
+// Timing comes from Settings (S.set). THINK = seconds to answer; NEXT = seconds before the next question.
+const DEFAULT_SET = { think: 10, next: 3, party: 12, strict: true };
+let THINK = DEFAULT_SET.think, NEXT = DEFAULT_SET.next;
 
 // ---------- Save: one versioned localStorage key, JSON export/import, backup before import ----------
 const KEY = 'brillion.save', VER = 1, memStore = {};
@@ -23,19 +24,22 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch { memStore[k] = v; } },
 };
 const newProfile = name => ({ name, xp: 0, best: 0, bestAlt: 0, daily: {}, q: {} });
-const fresh = () => ({ v: VER, lang: 'ms', sub: 'kimia', cur: 'p1', profiles: { p1: newProfile('Murid 1') }, party: [], mute: false });
+const fresh = () => ({ v: VER, lang: 'ms', sub: 'kimia', cur: 'p1', profiles: { p1: newProfile('Murid 1') }, party: [], mute: false, set: { ...DEFAULT_SET } });
 function migrate(d) {
   if (!d || typeof d !== 'object' || !d.profiles || typeof d.profiles !== 'object' || !Object.keys(d.profiles).length) throw new Error('bad save');
   if (d.v > VER) throw new Error('newer save');
   // ponytail: v1 is the only format. When VER bumps, add steps here: if (d.v === 1) { ...; d.v = 2 }
   const f = fresh();
-  for (const k of ['lang', 'sub', 'party', 'mute']) d[k] ??= f[k];
+  for (const k of ['lang', 'sub', 'party', 'mute', 'set']) d[k] ??= f[k];
+  for (const k in DEFAULT_SET) d.set[k] ??= DEFAULT_SET[k];
   for (const p of Object.values(d.profiles)) { const n = newProfile(String(p.name || 'Murid')); for (const k in n) p[k] ??= n[k]; }
   if (!d.profiles[d.cur]) d.cur = Object.keys(d.profiles)[0];
   d.v = VER; return d;
 }
 let S; try { S = migrate(JSON.parse(store.get(KEY))); } catch { S = fresh(); }
 const save = () => store.set(KEY, JSON.stringify(S));
+const applySettings = () => { THINK = S.set.think; NEXT = S.set.next; };
+applySettings();
 const P = () => S.profiles[S.cur];
 
 // ---------- Language + content helpers ----------
@@ -180,9 +184,9 @@ function home() {
     <button class="feat" data-m="party"><span class="t">${L('BARU · RAMAI PEMAIN', 'NEW · MULTIPLAYER')}</span><img class="px" src="${sprite('bomb')}" alt=""><span><b>${L('PARTI KELAS', 'CLASS PARTY')}</b><small>${L('2–6 pemain · satu peranti · jawab sebelum cikgu ambil rotan', '2–6 players · one device · answer before cikgu grabs the rotan')}</small></span><span class="n cap">▶</span></button>
     <button class="btn big" data-m="practice"><i>▶</i> ${L('MULA PECUT', 'START RACE')} <i>▶</i></button>
     <div class="foot"><span class="dim cap">${L('Hari', 'Day')} #${dayNo()} · ${ba ? L('Rekod', 'Best') + ' ' + Scene.fmt(ba) : L('Tiada rekod lagi', 'No record yet')}</span>
-      <div class="row"><button class="btn ghost small" data-m="daily">${L('Cabaran Harian', 'Daily Challenge')}${done != null ? ' ✓' : ''}</button><button class="btn ghost small" data-m="exam">${L('Ujian SPM', 'SPM Test')}</button></div></div>`;
+      <div class="row"><button class="btn ghost small" data-m="settings">${L('Tetapan', 'Settings')}</button><button class="btn ghost small" data-m="daily">${L('Cabaran Harian', 'Daily Challenge')}${done != null ? ' ✓' : ''}</button><button class="btn ghost small" data-m="exam">${L('Ujian SPM', 'SPM Test')}</button></div></div>`;
   app.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { S.sub = b.dataset.sub; save(); Sound.click(); home(); });
-  const go = { practice: () => runTerms('practice', pickPractice()), daily: () => runTerms('daily', pickDaily()), exam: () => runExam(pickExam()), party: partySetup };
+  const go = { practice: () => runTerms('practice', pickPractice()), daily: () => runTerms('daily', pickDaily()), exam: () => runExam(pickExam()), party: partySetup, settings };
   app.querySelectorAll('[data-m]').forEach(b => b.onclick = go[b.dataset.m]);
   if (!home.animated) { home.animated = true; tw(g => { g.from('.logo', { y: -80, opacity: 0, duration: .9, ease: 'bounce.out' }); g.from('.tag1,.tag2', { opacity: 0, y: 10, duration: .5, delay: .5, stagger: .12 }); g.from('#app > *', { opacity: 0, y: 24, duration: .45, delay: .3, stagger: .07, ease: 'back.out(1.6)' }); }); }
 }
@@ -421,7 +425,7 @@ function partyPlay() {
   const pl = S.party.map((p, k) => ({ name: p.name.trim() || `P${k + 1}`, av: p.av, hp: 3, merit: 0, cheer: 0, img: avatarC(p.av) }));
   const tsub = SUB[S.sub] || BANK.subjects[0];
   let deck = [], cur = 0, round = 0, q, T = 12, left = 12, busy = false, msg = '', growled = false;
-  const turnTime = () => Math.max(6, 12 - round * .75); // gets stricter every round
+  const turnTime = () => S.set.strict ? Math.max(Math.min(6, S.set.party), S.set.party - round * .75) : S.set.party; // optionally stricter every round
   const alive = () => pl.filter(p => p.hp > 0);
   const nextQ = () => { if (!deck.length) deck = shuffle(inSub(BANK.terms)); q = deck.pop(); };
   const pass = () => { do { cur = (cur + 1) % pl.length; if (cur === 0) round++; } while (pl[cur].hp <= 0); };
@@ -503,6 +507,26 @@ function partyPlay() {
   }, 100);
 }
 
+// ---------- Settings: timing knobs, saved with the profile data ----------
+function settings() {
+  stop(); redraw = settings; top(); sky('home', `<div class="hero"><h1 class="logo" style="font-size:clamp(34px,6vw,64px)">${L('TETAPAN', 'SETTINGS')}</h1></div>`);
+  if (home.fresh !== false) calmScene(P().bestAlt); home.fresh = false;
+  const row = (key, label, note, opts, fmt = v => v + ' s') => `<div class="setrow"><div><b>${label}</b><small>${note}</small></div>
+    <div class="seg2" role="group" aria-label="${label}">${opts.map(v => `<button class="${S.set[key] === v ? 'on' : ''}" data-key="${key}" data-v="${v}" aria-pressed="${S.set[key] === v}">${fmt(v)}</button>`).join('')}</div></div>`;
+  app.innerHTML = `<section class="panel"><div class="ph"><span>${L('TETAPAN', 'SETTINGS')}</span><span>${L('Disimpan automatik', 'Saved automatically')}</span></div><div class="pb">
+    ${row('think', L('Masa menjawab', 'Answer time'), L('Latih Tubi, Cabaran Harian dan Ujian SPM', 'Practice, Daily Challenge and SPM Test'), [5, 7, 10, 15, 20])}
+    ${row('next', L('Jeda sebelum soalan seterusnya', 'Gap before next question'), L('Selepas betul atau salah', 'After a right or wrong answer'), [2, 3, 5])}
+    ${row('party', L('Masa giliran Parti Kelas', 'Parti Kelas turn time'), L('Masa permulaan untuk setiap murid', 'Starting time for each student'), [8, 10, 12, 15, 20])}
+    ${row('strict', L('Makin ketat setiap pusingan', 'Stricter each round'), L('Parti Kelas: tolak 0.75 s setiap pusingan', 'Parti Kelas: 0.75 s less each round'), [true, false], v => v ? L('Ya', 'On') : L('Tidak', 'Off'))}
+    <div class="row" style="margin-top:18px"><button class="btn ghost small" id="reset">${L('Set semula', 'Reset')}</button><button class="btn" id="menu">${L('Siap', 'Done')}</button></div></div></section>`;
+  app.querySelectorAll('[data-key]').forEach(b => b.onclick = () => {
+    const k = b.dataset.key; S.set[k] = k === 'strict' ? b.dataset.v === 'true' : +b.dataset.v;
+    applySettings(); save(); Sound.click(); settings();
+  });
+  $('#reset').onclick = () => { S.set = { ...DEFAULT_SET }; applySettings(); save(); settings(); };
+  $('#menu').onclick = home;
+}
+
 // ---------- Profiles + save export/import ----------
 function profiles() {
   stop(); redraw = profiles; top(); sky('home', `<div class="hero"><h1 class="logo" style="font-size:clamp(34px,6vw,64px)">${L('PROFIL', 'PROFILES')}</h1></div>`);
@@ -545,7 +569,7 @@ function profiles() {
     try {
       const d = migrate(JSON.parse($('#im').value));
       store.set(KEY + '.bak', JSON.stringify(S)); // keep the old save in case the import was a mistake
-      S = d; save(); profiles();
+      S = d; applySettings(); save(); profiles();
       say(true, L('Diimport. Simpanan lama disandarkan sebagai brillion.save.bak.', 'Imported. Old save backed up as brillion.save.bak.'));
     } catch { say(false, L('Bukan fail simpanan Brillion yang sah.', 'Not a valid Brillion save.')); }
   };
