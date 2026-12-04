@@ -5,6 +5,9 @@ import BANK from '../../data.js';
 import KKMatch from '../../match.js';
 
 const MAX = 6, LIVES = 3, COUNT_MS = 3000;
+// Every turn gets at least TURN_MIN s (the hidden fuse is pushed out if it would pop sooner). Wrong answers
+// burn 1 s but never below TURN_FLOOR s of that turn. A right answer earns +BONUS s on your next turn.
+const TURN_MIN = 10, TURN_FLOOR = 7, BONUS = 1;
 const accepts = q => [q.en?.[1], q.ms[1], ...(q.alt || [])].filter(Boolean);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, n);
@@ -58,7 +61,7 @@ export class Game {
     const m = this.byPid(this.host)?.cfg || {}, sub = BANK.subjects.some(s => s.id === m.sub) ? m.sub : 'all';
     this.set = { sub, base: Math.min(20, Math.max(8, +m.base || 12)), strict: !!m.strict };
     this.players = this.players.filter(p => p.on);
-    for (const p of this.players) { p.hp = LIVES; p.merit = 0; p.ready = false; }
+    for (const p of this.players) { p.hp = LIVES; p.merit = 0; p.ready = false; p.bonus = 0; }
     this.deck = []; this.cur = 0; this.round = 0; this.phase = 'play'; this.countEnd = 0;
     this.event({ k: 'start' }); this.fuse(); this.turn();
   }
@@ -79,7 +82,10 @@ export class Game {
   arm() { clearTimeout(this.timer); this.timer = setTimeout(() => this.pop(), Math.max(0, this.fuseEnd - Date.now())); }
   turn() {
     if (!this.deck.length) this.deck = shuffle(BANK.terms.filter(q => this.set.sub === 'all' || q.s === this.set.sub));
-    this.q = this.deck.pop(); this.turnAt = Date.now(); this.push();
+    this.q = this.deck.pop(); this.turnAt = Date.now();
+    const p = this.players[this.cur], min = this.turnAt + (TURN_MIN + (p.bonus || 0)) * 1000; p.bonus = 0;
+    if (this.fuseEnd < min) { this.fuseEnd = min; this.arm(); }
+    this.push();
   }
   pass() { do { this.cur = (this.cur + 1) % this.players.length; if (this.cur === 0) this.round++; } while (this.players[this.cur].hp <= 0); }
   answer(pid, text) {
@@ -87,14 +93,14 @@ export class Game {
     if (this.phase !== 'play' || p.pid !== pid || !text) return;
     const q = this.q, r = KKMatch.check(text, accepts(q), Object.keys(q.rel || {}));
     if (r.kind === 'exact' || r.kind === 'fuzzy') {
-      p.merit++; let life = false;
+      p.merit++; p.bonus = BONUS; let life = false;
       if (p.merit >= 3) { p.merit = 0; if (p.hp < LIVES) { p.hp++; life = true; } }
       this.event({ k: 'right', seat: this.cur, ans: this.reveal(), life });
       this.pass(); this.turn();
     } else if (r.kind === 'hint') this.event({ k: 'hint', seat: this.cur, hint: q.rel[r.word] }, true);
     else if (r.kind === 'close') this.event({ k: 'close', seat: this.cur, word: r.word }, true);
     else { // wrong: demerit, and the hidden fuse burns 1 s faster
-      p.merit = Math.max(0, p.merit - 1); this.fuseEnd -= 1000; this.arm();
+      p.merit = Math.max(0, p.merit - 1); this.fuseEnd = Math.max(this.fuseEnd - 1000, this.turnAt + TURN_FLOOR * 1000); this.arm();
       this.event({ k: 'wrong', seat: this.cur }, true);
     }
   }

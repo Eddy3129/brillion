@@ -25,9 +25,16 @@ assert(last().players.every(p => !p.ready), 'ready resets for the next game');
 assert(!('ms' in BANK.terms[0] && JSON.stringify(last()).includes(`"${answerOf()}"`)), 'answer not leaked');
 
 g.message('b', { t: 'answer', text: answerOf() }); assert.equal(last().cur, 0, 'not your turn');
+// every turn gets at least 10 s; spamming wrong answers can't take it below 7 s
+assert(g.fuseEnd - g.turnAt >= 10000, 'turn starts with at least 10 s');
+for (let k = 0; k < 8; k++) g.message('a', { t: 'answer', text: 'zzzz' });
+assert(g.fuseEnd - g.turnAt >= 7000, 'wrong answers stop at 7 s');
 g.message('a', { t: 'answer', text: 'zzzz' }); assert.equal(last().ev.k, 'wrong');
 g.message('a', { t: 'answer', text: answerOf() });
 assert.equal(last().ev.k, 'right'); assert.equal(last().cur, 1, 'turn passes');
+assert.equal(g.players[0].bonus, 1, 'right answer banks +1 s for your next turn');
+g.fuseEnd = 0; g.cur = 0; g.turn(); assert(g.fuseEnd - g.turnAt >= 11000, 'bonus turn gets 11 s'); assert.equal(g.players[0].bonus, 0, 'bonus used once');
+g.cur = 1; g.turn();
 
 // refresh mid-game keeps the seat; strangers can't join a started room
 g.close('b'); assert.equal(last().players[1].on, false);

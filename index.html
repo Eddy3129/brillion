@@ -6,18 +6,18 @@
 <title>Brillion</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: arcade revision racer: loud, fast, still readable for long definitions.
    IDEA: a Malaysian road trip; every right answer is a nitro boost toward A+.
    PICTURE: full-screen pixel side-scroller (kampung, bandar, pantai, tanah tinggi, launch site) on a canvas.
-   COLOUR and TYPE: sky over asphalt; highway-sign green, road-sign yellow, chalk white; Silkscreen caps + Pixelify Sans.
+   COLOUR and TYPE: sky over asphalt; highway-sign green, road-sign yellow, chalk white; Silkscreen caps + DotGothic16 (clear digits and letters: 5/S, B/G, 0/O).
    LAYOUT: hero logo in the sky, road across the screen, sign-style panels on the dark ground below. */
 :root{color-scheme:dark;--asph:#141a24;--asph2:#0c1119;--edge:#2a3547;--sign:#0d7a43;--yel:#ffcc29;--yel2:#e08a00;--chalk:#f4f1e8;--dim:#9fb0c3;--red:#ff4d5e;--ok:#6ee7a0;--cyan:#7fd8ff;--ink:#10131c}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 #sky{position:fixed;inset:0;width:100vw;height:100vh;image-rendering:pixelated;z-index:-1;background:#7ec8f0}
-body{margin:0;background:#0b0f16;color:var(--chalk);font:17px/1.5 "Pixelify Sans",ui-monospace,monospace;overflow-x:clip;min-height:100vh}
+body{margin:0;background:#0b0f16;color:var(--chalk);font:17px/1.5 "DotGothic16",ui-monospace,monospace;overflow-x:clip;min-height:100vh}
 body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(rgba(0,0,0,.07) 0 1px,transparent 1px 3px)}
 .wrap{max-width:1040px;margin:0 auto;padding:12px max(3vw,12px) 40px;will-change:transform}
 .cap{font-family:Silkscreen,monospace;text-transform:uppercase;letter-spacing:.08em}
@@ -143,7 +143,6 @@ textarea{width:100%;min-height:110px;background:var(--chalk);color:var(--ink);bo
 .rules{padding-left:26px;font-size:clamp(18px,2.6vw,30px)}.rules li{margin:2px 0}
 .lobby .big{margin-top:12px;min-height:60px}#rd{margin-top:8px;width:100%;letter-spacing:.04em}
 .ccode{font-size:clamp(34px,5vw,60px)!important;letter-spacing:.18em;margin:0!important;line-height:1}
-.roll{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.chip{font-size:14px;padding:4px 10px;border:2px solid #3a4a62;background:rgba(0,0,0,.3)}.chip i{font:700 10px Silkscreen,monospace;color:var(--dim);font-style:normal;letter-spacing:.05em}.chip.ok{border-color:var(--ok);color:var(--ok)}
 .avpick{display:flex;align-items:center;border:2px solid #2f3c52;background:rgba(0,0,0,.25)}.avpick img{width:40px;height:40px}.avpick .arr{min-height:44px;min-width:26px}
 .codein{text-transform:uppercase;letter-spacing:.2em;font:700 16px Silkscreen,monospace}.codein::placeholder{letter-spacing:.08em;font-size:13px}
 .setrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 0;border-bottom:2px dashed #2a3547}
@@ -152,8 +151,39 @@ textarea{width:100%;min-height:110px;background:var(--chalk);color:var(--ink);bo
 .seg2 button{font:700 14px Silkscreen,monospace;background:rgba(16,19,28,.8);color:var(--dim);border:2px solid #3a4a62;margin-left:-2px;min-height:44px;min-width:52px;padding:6px 10px;cursor:pointer}
 .seg2 button.on{background:var(--yel);color:var(--ink);border-color:var(--ink);position:relative}
 .winbox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,90vw);text-align:center}
+/* party setup = Malaysian exercise book cover with the white name label; lobby = attendance register on lined paper */
+.dock.nb{background:none;border:0;box-shadow:none;padding:0;width:min(560px,94vw)}
+.book{position:relative;background:#1f5fae;border:3px solid var(--ink);box-shadow:0 6px 0 var(--ink);padding:10px 14px 14px 30px;color:#fff}
+.book::before{content:"";position:absolute;left:0;top:0;bottom:0;width:16px;background:repeating-linear-gradient(#173f75 0 10px,#12325e 10px 12px);border-right:3px solid var(--ink)}
+.bk-top,.sp-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 12px Silkscreen,monospace;letter-spacing:.2em}
+.bk-top{color:#ffe9a8}
+.bk-x{font:700 11px Silkscreen,monospace;letter-spacing:.08em;background:none;border:2px solid currentColor;color:inherit;padding:4px 8px;min-height:32px;cursor:pointer;opacity:.85}.bk-x:hover{opacity:1}
+.bk-label{background:#fffdf3;color:var(--ink);border:3px solid var(--ink);margin:10px 0;padding:10px 12px;display:grid;gap:8px;box-shadow:inset 0 0 0 3px #fffdf3,inset 0 0 0 5px #1f5fae}
+.bk-row{display:flex;gap:10px;align-items:flex-end;margin:0}
+.bk-f{flex:1;min-width:0;display:flex;align-items:flex-end;gap:8px;font:700 11px Silkscreen,monospace;letter-spacing:.12em;padding-bottom:6px}
+.bk-f input{flex:1;min-width:0;background:transparent;border:0;border-bottom:2px dotted #59607a;font:400 21px 'DotGothic16',sans-serif;color:#1d3c8f;padding:0 4px;min-height:34px;border-radius:0}
+.bk-f input:focus{outline:none;border-bottom:2px solid #1f5fae;background:rgba(31,95,174,.06)}
+.bk-f .codein{letter-spacing:.12em;text-transform:uppercase;font:700 18px Silkscreen,monospace;min-width:5.2em}.bk-f .codein::placeholder{color:#b9b4a4}
+.bk-label .avpick{border-color:#c9c3b1;background:#f1ecdc}.bk-label .avpick .arr{color:#59607a}
+.bk-or{text-align:center;font:700 11px Silkscreen,monospace;letter-spacing:.2em;color:#cfe0ff;margin:-2px 0 8px}
+.sheetp{position:relative;color:var(--ink);border:3px solid var(--ink);box-shadow:0 6px 0 var(--ink);padding:10px 14px 14px 46px;
+  background:linear-gradient(90deg,transparent 34px,#e63946 34px,#e63946 36px,transparent 36px),repeating-linear-gradient(#fffdf3 0 31px,#b8cde8 31px 32px)}
+.sp-head{color:#1d3c8f;height:32px}
+.register{margin:0;padding:0 0 0 0;list-style:none;counter-reset:r}
+.register li{counter-increment:r;display:flex;justify-content:space-between;align-items:center;gap:8px;height:32px;font:400 19px 'DotGothic16',sans-serif;color:#1d3c8f;position:relative}
+.register li::before{content:counter(r) '.';position:absolute;left:-30px;font:700 12px Silkscreen,monospace;color:#59607a}
+.register .rn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.register i{font:700 9px Silkscreen,monospace;font-style:normal;color:#59607a;letter-spacing:.06em;text-transform:uppercase}
+.register .rs{font:700 11px Silkscreen,monospace;color:#9aa3b5;flex:none}.register li.ok .rs{color:#c1121f}
+.sp-note{margin:4px 0 0;font-size:14px;color:#46536a;line-height:32px}
+.sheetp .gstat{color:#1d3c8f;margin:0;line-height:32px}
+.gstat{margin:8px 0 0}
 @media(max-width:720px){.cikgus{grid-template-columns:repeat(3,minmax(0,1fr))}.stage>img{width:64px;height:64px}}
 @media(max-width:600px){.modes2{grid-template-columns:1fr}.ib{font-size:11px;padding:4px 7px;min-height:36px}.cboard{top:54px;padding:8px 10px 12px;border-width:9px}.inparty .nav{min-height:36px}.stage{flex-direction:column}#hud{height:clamp(240px,46vh,380px)}#hud.play{height:clamp(180px,34vh,300px)}.feat{grid-template-columns:auto 1fr}.feat .n{display:none}}
+@media(max-width:600px){#hud.play{height:clamp(140px,24vh,200px)}.meter b{font-size:26px}.meter span,.meter small{font-size:11px}.cd{width:56px;font-size:30px;top:4px}
+  .ph{flex-wrap:nowrap;font-size:11px;padding:6px 10px;gap:6px}.ph span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ph .btn.small{min-height:32px;padding:4px 8px;font-size:11px}
+  .stage>img{display:none}.def{font-size:19px;margin-bottom:10px}.pb{padding:12px}
+  .dock{bottom:8px;padding:8px 10px}.dock>.row:first-child{flex-wrap:nowrap}.dock .who{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rules{font-size:16px}.cbh{font-size:11px}.dock .gstat{white-space:normal}.sp-head,.bk-top{letter-spacing:.08em;font-size:11px}.dock .ans{flex-wrap:nowrap}.dock .ans input{min-width:0;flex:1 1 auto}.book{padding:8px 10px 12px 24px}.book::before{width:12px}.bk-f input{font-size:19px}.bk-row .btn.small{padding:6px 8px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
