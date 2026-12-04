@@ -166,7 +166,11 @@ const Classroom = (() => {
     if (lvl >= 2) { const vx = tp.x + 10 * z, vy = tp.y - 50 * z; for (const [a, b] of [[0, 0], [4, 0], [0, 4], [4, 4]]) { rect(vx + a, vy + b, 3, 1, '#e63946'); rect(vx + a + (a ? 0 : 2), vy + b + (b ? -1 : 1), 1, 2, '#e63946'); } }
     if (st.anger > .82 || sw) if (Math.random() < .4) P(tp.x + (Math.random() - .5) * 16 * z, tp.y - 46 * z, (Math.random() - .5) * 10, -20 - Math.random() * 15, .8, '#ffffff', 2);
     if (st.say && st.say.until > st.clock) {
-      cx.font = '700 7px Silkscreen, monospace'; const w = cx.measureText(st.say.text).width + 10, bx = L.side && !sw ? Math.max(2, Math.min(L.bt.l - w - 3, tp.x - w / 2)) : Math.max(2, Math.min(W - w - 2, tp.x + 18)), by = L.side && !sw ? tp.y - 50 * z - 14 : tp.y - 54 * z;
+      cx.font = '700 7px Silkscreen, monospace'; const w = cx.measureText(st.say.text).width + 10;
+      // beside the board when it fits there; otherwise just under the board, to the cikgu's right (the board is a DOM layer on top)
+      const fitsLeft = L.side && !sw && w <= L.bt.l - 5;
+      const bx = fitsLeft ? Math.max(2, Math.min(L.bt.l - w - 3, tp.x - w / 2)) : Math.max(2, Math.min(W - w - 2, tp.x + 18));
+      const by = fitsLeft ? tp.y - 50 * z - 14 : L.side && !sw ? Math.max(tp.y - 54 * z, L.bt.b + 8) : tp.y - 54 * z;
       rect(bx, by, w, 12, '#ffffff'); rect(bx, by + 12, w, 1, '#10131c'); rect(bx + 2, by + 12, 4, 3, '#ffffff');
       cx.fillStyle = '#10131c'; cx.textAlign = 'left'; cx.fillText(st.say.text, bx + 5, by + 9);
     }
