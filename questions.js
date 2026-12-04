@@ -44,7 +44,9 @@
 
   // ---------- Pipeline: sources -> ilmu.retrieve -> ilmu.generate -> normalise ----------
   async function load(bank, warn) {
-    const passages = await Ilmu.retrieve({ papers: Sources.all(), bank });
+    // Placeholder papers are only for previewing (?ilmu=mock); never send them to the real API.
+    const papers = Sources.all().filter(p => p.kind !== 'sample' || Ilmu.config.mock);
+    const passages = await Ilmu.retrieve({ papers, bank });
     const out = await Ilmu.generate(passages, { samples: Sources.samples });
     const seen = new Set(), list = [];
     for (const raw of (out && out.questions) || []) {
@@ -72,14 +74,15 @@
     return out;
   }
   // pool: questions to choose from · seen: ids already asked from this pool (mutated: the bag)
-  // prefer: ids to put first (e.g. ones the player missed last time), up to `preferMax`
+  // prefer: ids to put first, most important first (e.g. the player's weakest), up to `preferMax`
   function draw(pool, n, { seen = [], prefer = [], preferMax = 3, rnd = cryptoRandom } = {}) {
     const ids = new Set(pool.map(q => q.id));
     for (let k = seen.length - 1; k >= 0; k--) if (!ids.has(seen[k])) seen.splice(k, 1); // forget questions that left the pool
     const want = Math.min(n, pool.length), picked = [], took = new Set();
     const take = q => { picked.push(q); took.add(q.id); };
     const pref = new Set(prefer);
-    shuffle(pool.filter(q => pref.has(q.id)), rnd).slice(0, Math.min(preferMax, want)).forEach(take);
+    const rank = new Map(prefer.map((id, k) => [id, k]));
+    pool.filter(q => pref.has(q.id)).sort((a, b) => rank.get(a.id) - rank.get(b.id)).slice(0, Math.min(preferMax, want)).forEach(take);
     let fresh = shuffle(pool.filter(q => !took.has(q.id) && !seen.includes(q.id)), rnd);
     if (fresh.length < want - picked.length) {             // bag empty: start a new round of the pool
       fresh.forEach(take); seen.length = 0;

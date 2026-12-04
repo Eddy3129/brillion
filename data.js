@@ -149,3 +149,6 @@ const BANK = {
     { id: 'mj5', s: 'sejarah', a: 0, ms: ['Perjanjian Pangkor 1874 memperkenalkan sistem pentadbiran British yang dikenali sebagai', ['Sistem Residen', 'Sistem Penasihat', 'Sistem Ahli', 'Sistem Kangcu'], 'Residen British dilantik di Perak selepas Perjanjian Pangkor.'] },
   ],
 };
+
+// Lets the party server (server/) import the same bank. No-op in the browser.
+if (typeof module !== 'undefined') module.exports = BANK;

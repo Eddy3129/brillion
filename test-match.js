@@ -83,6 +83,18 @@ const total = ctx.BANK.terms.length + ctx.BANK.fill.length + ctx.BANK.mcq.length
   assert(pool.every(q => [...a, ...b, ...c].some(x => x.id === q.id)), 'third draw finishes the pool before repeating');
   assert.equal(Questions.draw(pool, 50, { seen: [] }).length, 12, 'never more than the pool');
   assert(Questions.draw(pool, 3, { seen: [], prefer: [pool[7].id] }).some(q => q.id === pool[7].id), 'preferred (missed) question comes back');
+  const order = [pool[9].id, pool[2].id, pool[5].id, pool[0].id];
+  const weakest = Questions.draw(pool, 5, { seen: [], prefer: order, preferMax: 2 }).map(q => q.id);
+  assert(weakest.includes(pool[9].id) && weakest.includes(pool[2].id), 'prefer is taken in the order given (weakest first)');
+
+  // placeholder papers never reach the real API
+  let sent = null; const realRetrieve = Ilmu.retrieve;
+  Ilmu.retrieve = async a => { sent = a.papers; return realRetrieve(a); };
+  await Questions.load(ctx.BANK);
+  assert(sent.every(p => p.kind !== 'sample'), 'no sample papers outside mock mode');
+  Ilmu.config.mock = true; await Questions.load(ctx.BANK); Ilmu.config.mock = false;
+  assert(sent.some(p => p.kind === 'sample'), 'sample papers in mock mode');
+  Ilmu.retrieve = realRetrieve;
   // spread: back-to-back questions from different papers when possible
   const mk = (id, paper) => ({ id, source: { id: paper } });
   const sp = Questions.spread([mk(1, 'A'), mk(2, 'A'), mk(3, 'A'), mk(4, 'B'), mk(5, 'B'), mk(6, 'C')]);
