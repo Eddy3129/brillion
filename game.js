@@ -26,13 +26,13 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch { memStore[k] = v; } },
 };
 const newProfile = name => ({ name, xp: 0, best: 0, bestAlt: 0, daily: {}, q: {} });
-const fresh = () => ({ v: VER, lang: 'ms', sub: 'kimia', diff: 'easy', cur: 'p1', profiles: { p1: newProfile('Murid 1') }, party: [], mute: false, set: { ...DEFAULT_SET }, bag: {} });
+const fresh = () => ({ v: VER, lang: 'ms', sub: 'kimia', diff: 'easy', cur: 'p1', profiles: { p1: newProfile('Murid 1') }, pav: 0, mute: false, set: { ...DEFAULT_SET }, bag: {} });
 function migrate(d) {
   if (!d || typeof d !== 'object' || !d.profiles || typeof d.profiles !== 'object' || !Object.keys(d.profiles).length) throw new Error('bad save');
   if (d.v > VER) throw new Error('newer save');
   // ponytail: v1 is the only format. When VER bumps, add steps here: if (d.v === 1) { ...; d.v = 2 }
   const f = fresh();
-  for (const k of ['lang', 'sub', 'diff', 'party', 'mute', 'set', 'bag']) d[k] ??= f[k];
+  for (const k of ['lang', 'sub', 'diff', 'pav', 'mute', 'set', 'bag']) d[k] ??= f[k];
   for (const k in DEFAULT_SET) d.set[k] ??= DEFAULT_SET[k];
   delete d.set.think; // answer time now comes from question difficulty
   if (!DIFF[d.diff]) d.diff = f.diff;
@@ -137,14 +137,13 @@ function setCount(left, on, T = 10) {
 
 // ---------- Screen plumbing ----------
 let tick = null, later = null, redraw = () => {};
-const stop = () => { clearInterval(tick); clearTimeout(later); tick = later = null; document.onkeydown = null; Scene.tension(0); Scene.custom = null; $('#ov').innerHTML = ''; };
+const stop = () => { clearInterval(tick); clearTimeout(later); tick = later = null; document.onkeydown = null; Scene.tension(0); Scene.custom = null; $('#ov').innerHTML = ''; leaveRoom(); };
 function top() {
   topbar.innerHTML = `${['ms', 'en'].map(l => `<button class="ib ${S.lang === l ? 'on' : ''}" data-lang="${l}" aria-pressed="${S.lang === l}">${l === 'ms' ? 'BM' : 'EN'}</button>`).join('')}
-    <button class="ib icon" id="help" aria-label="${L('Cara bermain', 'How to play')}" title="${L('Cara bermain', 'How to play')}">${pix(HELP)}</button>
-    <button class="ib icon" id="gear" aria-label="${L('Tetapan', 'Settings')}" title="${L('Tetapan', 'Settings')}">${pix(GEAR)}</button>`;
+    ${net ? '' : `<button class="ib icon" id="help" aria-label="${L('Cara bermain', 'How to play')}" title="${L('Cara bermain', 'How to play')}">${pix(HELP)}</button>
+    <button class="ib icon" id="gear" aria-label="${L('Tetapan', 'Settings')}" title="${L('Tetapan', 'Settings')}">${pix(GEAR)}</button>`}`;
   topbar.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; Scene.lang = S.lang; document.documentElement.lang = S.lang; save(); redraw(); });
-  $('#help').onclick = () => settings('how');
-  $('#gear').onclick = settings;
+  if (!net) { $('#help').onclick = () => settings('how'); $('#gear').onclick = settings; }
 }
 // Pixel icons as crisp SVG rects (no icon font, no emoji)
 const GEAR = ['....XXXX....', '....XXXX....', '.XX.XXXX.XX.', '.XXXXXXXXXX.', '..XXXXXXXX..', 'XXXXX..XXXXX', 'XXXXX..XXXXX', '..XXXXXXXX..', '.XXXXXXXXXX.', '.XX.XXXX.XX.', '....XXXX....', '....XXXX....'];
@@ -194,7 +193,7 @@ function home() {
     </div>
     <div class="label">${L('TAHAP KESUKARAN', 'DIFFICULTY')}</div>
     <div class="diffs" role="group" aria-label="${L('Tahap kesukaran', 'Difficulty')}">${DIFFS.map((d, k) => `<button class="diff ${S.diff === d ? 'on' : ''}" data-diff="${d}" aria-pressed="${S.diff === d}"><span class="pips" aria-hidden="true">${'<i class="f"></i>'.repeat(k + 1)}${'<i></i>'.repeat(2 - k)}</span><b>${diffName(d)}</b><small>${DIFF[d]} s ${L('setiap soalan', 'a question')}</small></button>`).join('')}</div>
-    <button class="feat" data-m="party"><span class="t">${L('BARU · RAMAI PEMAIN', 'NEW · MULTIPLAYER')}</span><img class="px" src="${teacherFrames(SUB[S.sub] || BANK.subjects[0])[3].toDataURL()}" alt=""><span><b>${L('PARTI KELAS', 'CLASS PARTY')}</b><small>${L('2–6 pemain · satu peranti · jawab sebelum cikgu ambil rotan', '2–6 players · one device · answer before cikgu grabs the rotan')}</small></span><span class="n cap">▶</span></button>
+    <button class="feat" data-m="party"><span class="t">${L('BARU · RAMAI PEMAIN', 'NEW · MULTIPLAYER')}</span><img class="px" src="${teacherFrames(SUB[S.sub] || BANK.subjects[0])[3].toDataURL()}" alt=""><span><b>${L('PARTI KELAS', 'CLASS PARTY')}</b><small>${L('2–6 pemain · dalam talian · kongsi kod bilik, jawab sebelum sumbu habis', '2–6 players · online · share a room code, answer before the fuse runs out')}</small></span><span class="n cap">▶</span></button>
     <button class="btn big" data-m="practice"><i>▶</i> ${L('MULA PECUT', 'START RACE')} <i>▶</i></button>
     <div class="modes2">
       <button class="mcard" data-m="daily"><img class="px" src="${sprite('calendar', { G: '#c9d1dc', Y: '#ffcc29', K: '#59607a' })}" alt=""><span><b>${L('Cabaran Harian', 'Daily Challenge')}</b><small>${L('Hari', 'Day')} #${dayNo()} · ${done != null ? `<em class="ok">✓ ${Scene.fmt(done * 10)}</em>` : L('7 soalan, sama untuk semua', '7 questions, same for everyone')}</small></span><i>▶</i></button>
@@ -203,7 +202,7 @@ function home() {
     <p class="dim cap foot">${ba ? L('Rekod terjauh', 'Best distance') + ': ' + Scene.fmt(ba) + ' · ' + vehName(ba) : L('Tiada rekod lagi', 'No record yet')}</p>`;
   app.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { S.sub = b.dataset.sub; save(); Sound.click(); home(); });
   app.querySelectorAll('[data-diff]').forEach(b => b.onclick = () => { S.diff = b.dataset.diff; save(); Sound.click(); home(); });
-  const go = { practice: () => runRace('practice', pickPractice()), daily: () => runRace('daily', pickDaily()), exam: () => runExam(pickExam()), party: partySetup };
+  const go = { practice: () => runRace('practice', pickPractice()), daily: () => runRace('daily', pickDaily()), exam: () => runExam(pickExam()), party: () => partySetup() };
   app.querySelectorAll('[data-m]').forEach(b => b.onclick = go[b.dataset.m]);
   if (!home.animated) { home.animated = true; tw(g => { g.from('.logo', { y: -80, opacity: 0, duration: .9, ease: 'bounce.out' }); g.from('.tag1,.tag2', { opacity: 0, y: 10, duration: .5, delay: .5, stagger: .12 }); g.from('#app > *', { opacity: 0, y: 24, duration: .45, delay: .3, stagger: .07, ease: 'back.out(1.6)' }); }); }
 }
@@ -211,17 +210,30 @@ function home() {
 // ---------- Question selection (randomiser lives in questions.js) ----------
 // The chosen difficulty tier first; if that tier is too small, top up from the other tiers
 // (each question still keeps its own time). Bags are saved so repeats wait until the pool is used up.
-function pickFrom(list, n, key, prefer = []) {
+function pickFrom(list, n, key, prefer = [], preferMax = 3) {
   const tier = list.filter(q => q.difficulty === S.diff);
-  let out = Questions.draw(tier, n, { seen: S.bag[`${key}|${S.sub}|${S.diff}`] ??= [], prefer });
+  let out = Questions.draw(tier, n, { seen: S.bag[`${key}|${S.sub}|${S.diff}`] ??= [], prefer, preferMax });
   if (out.length < n) {
     const rest = list.filter(q => q.difficulty !== S.diff);
     out = Questions.spread([...out, ...Questions.draw(rest, n - out.length, { seen: S.bag[`${key}|${S.sub}|rest`] ??= [] })]);
   }
   save(); return out;
 }
-const pickPractice = () => pickFrom(inSub(Q), 10, 'race', Object.keys(P().q).filter(id => P().q[id].b === 0)); // missed ones come back
-const pickDaily = () => shuffle(Q.slice().sort((a, b) => a.id < b.id ? -1 : 1), seeded('maustudy' + today())).slice(0, 7); // same for everyone, mixed difficulty
+// Practice keeps the Leitner boxes: up to 4 of the player's weakest questions (lowest box, missed = 0,
+// never-right = 1) come first, ties broken at random; the rest are uniform.
+function pickPractice() {
+  const p = P(), weak = Object.keys(p.q).filter(id => p.q[id].b <= 1);
+  const prefer = shuffle(weak, Questions.cryptoRandom).sort((a, b) => p.q[a].b - p.q[b].b);
+  return pickFrom(inSub(Q), 10, 'race', prefer, 4);
+}
+// Same 7 for everyone: seeded over the seed bank's ids (stable on every device), not over Q, whose ids can
+// differ between ilmu loads. Falls back to Q only if none of the seed ids are in this pool.
+function pickDaily() {
+  const rnd = seeded('maustudy' + today()), byId = new Map(Q.map(q => [q.id, q]));
+  const stable = [...BANK.terms, ...(BANK.fill || []), ...BANK.mcq].map(e => e.id).sort();
+  const picked = shuffle(stable, rnd).map(id => byId.get(id)).filter(Boolean).slice(0, 7);
+  return picked.length ? picked : shuffle(Q.slice().sort((a, b) => a.id < b.id ? -1 : 1), rnd).slice(0, 7);
+}
 const head = (title, i, n, extra) => `<div class="ph"><span>${title} · ${i + 1}/${n}</span><span>${extra}</span><button class="btn ghost small" id="quit">Menu</button></div><div class="tbar"><i id="tb"></i></div>`;
 
 // ---------- Shared question pieces ----------
@@ -482,131 +494,165 @@ function runExam(qs) {
   start();
 }
 
-// ---------- Paper Bomb Party: hot-seat on one device ----------
-function partySetup() {
+// ---------- Parti Kelas online: rooms by 4-letter code; server/ is the referee ----------
+// Local dev: `npm run dev` in server/ (port 8787). Production: set PARTY_URL to the deployed worker.
+const PARTY_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'ws://localhost:8787' : 'wss://brillion-party.brillion-party.workers.dev';
+const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I or O
+const newCode = () => Array.from({ length: 4 }, () => CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]).join('');
+const tabToken = () => { try { return sessionStorage.ptok ||= crypto.randomUUID(); } catch { return tabToken.t ||= crypto.randomUUID(); } }; // per tab, survives refresh
+let net = null; // { ws, code, me, st, ... } while in a room
+function leaveRoom() { if (!net) return; net.bye = true; clearTimeout(net.retry); net.ws?.close(); net = null; history.replaceState(null, '', location.pathname); }
+
+function partySetup(err = '') {
+  const code = (new URLSearchParams(location.search).get('bilik') || '').toUpperCase().slice(0, 4);
   stop(); redraw = partySetup; top(); home.fresh = true; calmScene(0); sky('party'); app.innerHTML = '';
-  if (S.party.length < 2) S.party = [{ name: P().name, av: 0 }, { name: L('Kawan', 'Friend'), av: 1 }];
-  const tsub = SUB[S.sub] || BANK.subjects[0];
-  // live preview: the desks behind the roll call update as names and avatars change
-  const pl = S.party.map(p => ({ name: p.name || '?', av: p.av, hp: 3, merit: 0, cheer: 0, img: avatarC(p.av) }));
-  Classroom.start({ players: pl, teacher: teacherFrames(tsub), cur: -1, outLabel: '' });
+  const tsub = SUB[S.sub] || BANK.subjects[0], me = { av: S.pav | 0 };
+  Classroom.start({ players: [{ name: P().name, av: me.av, hp: 3, merit: 0, cheer: 0, img: avatarC(me.av) }], teacher: teacherFrames(tsub), cur: -1, outLabel: '' });
   Scene.custom = Classroom.draw;
   Classroom.say(L('Semua hadir?', 'All here?'), 3);
-  const n = S.party.length;
   $('#ov').innerHTML = `
-    <div class="cboard" id="board"><div class="cbh"><span>5 AMANAH · ${S.sub === 'all' ? L('Semua subjek', 'All subjects') : esc(subName(tsub))}</span><span>${L('PARTI KELAS', 'CLASS PARTY')}</span></div>
+    <div class="cboard" id="board"><div class="cbh"><span>${L('PARTI KELAS · DALAM TALIAN', 'CLASS PARTY · ONLINE')}</span><span>2–6</span></div>
       <ul class="chalk rules">
-        <li>${L('Cikgu panggil murid satu demi satu. Jawab sebelum masa tamat.', 'The cikgu calls students one by one. Answer before time runs out.')}</li>
-        <li>${L('Lambat? Cikgu makin marah. Gagal = rotan, hilang 1 nyawa.', 'Too slow? The cikgu gets angrier. Fail = rotan, lose 1 life.')}</li>
-        <li>${L('3 betul = 3 merit = +1 nyawa. Murid terakhir menang.', '3 right = 3 merits = +1 life. Last student standing wins.')}</li></ul></div>
+        <li>${L('Sumbu rahsia menyala. Jawab betul untuk hantar giliran.', 'A hidden fuse is burning. Answer right to pass the turn.')}</li>
+        <li>${L('Sumbu habis pada giliran anda = rotan, hilang 1 nyawa.', 'Fuse runs out on your turn = rotan, lose 1 life.')}</li>
+        <li>${L('3 betul = +1 nyawa. Murid terakhir menang.', '3 right = +1 life. Last student standing wins.')}</li></ul></div>
     <div class="dock lobby" id="dock">
-      <div class="row" style="justify-content:space-between"><span class="who">${L('SENARAI KEHADIRAN', 'ROLL CALL')} · ${n}/6</span><button class="btn ghost small" id="menu">Menu</button></div>
-      <div class="seats">${S.party.map((p, k) => `
-        <div class="seat"><button class="x" data-rm="${k}" ${n <= 2 ? 'disabled' : ''} aria-label="${L('Buang murid', 'Remove student')} ${k + 1}">×</button>
-          <div class="avs"><button class="arr" data-step="-1" data-k="${k}" aria-label="${L('Watak sebelum', 'Previous character')}">&lt;</button><img class="px" id="av${k}" src="${avatar(p.av)}" alt=""><button class="arr" data-step="1" data-k="${k}" aria-label="${L('Watak seterusnya', 'Next character')}">&gt;</button></div>
-          <input data-name="${k}" value="${esc(p.name)}" maxlength="12" placeholder="${L('Nama', 'Name')}" aria-label="${L('Nama murid', 'Student name')} ${k + 1}"></div>`).join('')}
-        ${n < 6 ? `<button class="seat add" id="add"><span>+</span>${L('Tambah murid', 'Add student')}</button>` : ''}
-      </div>
-      <button class="btn big" id="go"><i>▶</i> ${L('MULA KELAS', 'START CLASS')} <i>▶</i></button>
+      <div class="row" style="justify-content:space-between"><span class="who">${L('ANDA', 'YOU')}</span><button class="btn ghost small" id="menu">Menu</button></div>
+      <div class="row" style="margin:8px 0;gap:8px;flex-wrap:nowrap">
+        <div class="avpick"><button class="arr" data-step="-1" aria-label="${L('Watak sebelum', 'Previous character')}">&lt;</button><img class="px" id="myav" src="${avatar(me.av)}" alt=""><button class="arr" data-step="1" aria-label="${L('Watak seterusnya', 'Next character')}">&gt;</button></div>
+        <div class="setup-row" style="flex:1;margin:0"><input id="nm" maxlength="12" value="${esc(P().name.slice(0, 12))}" aria-label="${L('Nama anda', 'Your name')}"></div></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button class="btn" id="mk">${L('Buka Kelas', 'Start a Class')}</button>
+        <form class="setup-row" id="jf" style="flex:1;margin:0"><input id="cd" maxlength="4" value="${esc(code)}" placeholder="${L('KOD KELAS', 'CLASS CODE')}" aria-label="${L('Kod kelas', 'Class code')}" class="codein"><button class="btn ghost">${L('Masuk Kelas', 'Attend Class')}</button></form></div>
+      <p class="fb" id="pfb" aria-live="polite" style="color:var(--red);min-height:0;margin:6px 0 0">${esc(err)}</p>
     </div>`;
-  $('#ov').querySelectorAll('[data-name]').forEach(inp => inp.oninput = () => { const k = +inp.dataset.name; S.party[k].name = inp.value; pl[k].name = inp.value || '?'; save(); });
   $('#ov').querySelectorAll('[data-step]').forEach(b => b.onclick = () => {
-    const k = +b.dataset.k, p = S.party[k];
-    p.av = (p.av + +b.dataset.step + AVATARS.length) % AVATARS.length; save();
-    $('#av' + k).src = avatar(p.av); pl[k].img = avatarC(p.av); Classroom.cheer(k); Sound.click();
+    me.av = (me.av + +b.dataset.step + AVATARS.length) % AVATARS.length; S.pav = me.av; save();
+    $('#myav').src = avatar(me.av); Classroom.start({ players: [{ name: '', av: me.av, hp: 3, merit: 0, cheer: .35, img: avatarC(me.av) }], teacher: teacherFrames(tsub), cur: -1, outLabel: '' }); Sound.click();
   });
-  $('#ov').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { S.party.splice(+b.dataset.rm, 1); save(); partySetup(); });
-  $('#add') && ($('#add').onclick = () => { S.party.push({ name: `${L('Murid', 'Student')} ${n + 1}`, av: n % AVATARS.length }); save(); partySetup(); });
-  $('#go').onclick = partyPlay;
+  const go = c => { if (!/^[A-Z]{4}$/.test(c)) return void ($('#pfb').textContent = L('Kod kelas mesti 4 huruf.', 'Class code must be 4 letters.')); joinRoom(c, $('#nm').value.trim() || P().name, me.av); };
+  $('#mk').onclick = () => go(newCode());
+  $('#jf').onsubmit = e => { e.preventDefault(); go($('#cd').value.trim().toUpperCase()); };
   $('#menu').onclick = home;
-  tw(g => g.from('.seat', { y: 20, opacity: 0, duration: .35, stagger: .05, ease: 'back.out(2)' }));
+  if (code && !err) $('#cd').focus();
 }
-function partyPlay() {
-  stop(); calmScene(0); sky('party'); app.innerHTML = '';
-  const ov = $('#ov');
-  const pl = S.party.map((p, k) => ({ name: p.name.trim() || `P${k + 1}`, av: p.av, hp: 3, merit: 0, cheer: 0, img: avatarC(p.av) }));
-  const tsub = SUB[S.sub] || BANK.subjects[0];
-  let deck = [], cur = 0, round = 0, q, T = 12, left = 12, busy = false, msg = '', growled = false;
-  const turnTime = () => S.set.strict ? Math.max(Math.min(6, S.set.party), S.set.party - round * .75) : S.set.party; // optionally stricter every round
-  const alive = () => pl.filter(p => p.hp > 0);
-  const nextQ = () => { if (!deck.length) deck = Questions.shuffle(inSub(Q).filter(typed)); q = deck.pop(); };
-  const pass = () => { do { cur = (cur + 1) % pl.length; if (cur === 0) round++; } while (pl[cur].hp <= 0); };
-  Classroom.start({ players: pl, teacher: teacherFrames(tsub), cls: '5 AMANAH', outLabel: L('KELUAR', 'OUT') });
-  Scene.custom = Classroom.draw;
-  const paintTimer = () => { const i = $('#pt'); if (i) { i.style.width = Math.max(0, left / T * 100) + '%'; $('#ptw').classList.toggle('hot', left / T < .3); } };
-  function draw() {
-    redraw = draw; top();
-    ov.innerHTML = `<div class="cboard" id="board"><div class="cbh"><span>5 AMANAH · ${S.sub === 'all' ? L('Semua subjek', 'All subjects') : esc(subName(tsub))} · ${L('Pusingan', 'Round')} ${round + 1}</span><span>${L('Giliran', 'Turn')}: <b>${esc(pl[cur].name)}</b></span></div><p class="chalk" id="cq">${esc(side(q).prompt)}</p></div>
-      <div class="dock" id="dock"><div class="row" style="justify-content:space-between"><span class="who">${esc(pl[cur].name)} · ${L('jawab!', 'your turn!')}</span><button class="btn ghost small" id="quit">Menu</button></div>
-        <form class="ans" id="f" style="margin-top:6px"><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${L('Taip istilah…', 'Type the term…')}" aria-label="${L('Jawapan', 'Answer')}" ${busy ? 'disabled' : ''}><button class="btn">${L('Hantar', 'Send')}</button></form>
-        <div class="ptime" id="ptw"><i id="pt"></i></div><div class="fb" id="fb" aria-live="polite">${msg}</div></div>`;
-    $('#quit').onclick = home;
-    $('#f').onsubmit = e => { e.preventDefault(); if (!busy) submit(); };
-    const inp = $('#in'); inp.oninput = () => Classroom.set({ typing: !!inp.value });
-    if (!busy) inp.focus();
-    paintTimer();
-  }
-  function turn(m = '') {
-    nextQ(); T = left = turnTime(); busy = false; msg = m; growled = false;
-    Classroom.set({ cur, anger: 0, typing: false, timeFrac: 0 });
-    Classroom.say(`${pl[cur].name}, ${L('jawab!', 'answer!')}`);
-    Sound.chalk(); draw();
-    tw(g => g.from('#cq', { opacity: 0, duration: .5, ease: 'steps(6)' }));
-  }
-  function submit() {
-    const inp = $('#in'); if (!inp.value.trim()) return;
-    const r = KKMatch.check(inp.value, accepts(q), related(q)), p = pl[cur];
-    if (r.kind === 'exact' || r.kind === 'fuzzy') {
-      Sound.correct(); Classroom.cheer(cur); p.merit++;
-      let m = `<span style="color:var(--ok)">${esc(p.name)}: ${L('Betul!', 'Correct!')} <b>${esc(side(q).answer)}</b></span>`;
-      if (p.merit >= 3) { p.merit = 0; if (p.hp < 3) { p.hp++; setTimeout(Sound.merit, 250); m += ` · <span style="color:var(--yel)">${L('3 merit = +1 nyawa!', '3 merits = +1 life!')}</span>`; } }
-      pass(); turn(m); Classroom.say(L('Bagus!', 'Good!'), 1);
-    } else if (r.kind === 'hint' || r.kind === 'close') { Sound.hint(); $('#fb').innerHTML = `<span style="color:var(--yel)">${r.kind === 'close' ? closeMsg(r.word) : esc(hintFor(q, r.word))}</span>`; inp.select(); }
-    else {
-      Sound.wrong(); shake(inp); inp.select(); Scene.shake(4);
-      const had = p.merit; p.merit = Math.max(0, p.merit - 1); left = Math.max(.1, left - 1);
-      $('#fb').innerHTML = `<span style="color:var(--red)">${L('Salah!', 'Wrong!')} ${had ? 'Demerit −1 · ' : ''}${L('masa −1 s', 'time −1 s')}</span>`;
-      Classroom.say(L('Salah!', 'Wrong!'), .8);
-    }
-  }
-  function fail() {
-    busy = true; Scene.tension(0);
-    const p = pl[cur];
-    msg = `<span style="color:var(--red)">${L('Masa tamat!', 'Time up!')} ${L('Jawapan', 'Answer')}: <b>${esc(side(q).answer)}</b></span>`;
-    draw(); Classroom.set({ anger: 1, typing: false }); Classroom.say(L('Hulur tangan!', 'Hand out!'), 1);
-    // write the answer on the board in yellow chalk while the cikgu walks over
-    $('#board').insertAdjacentHTML('beforeend', `<p class="chalk anschalk">${L('Jawapan', 'Answer')}: <b>${esc(side(q).answer)}</b></p>`);
-    tw(g => g.from('.anschalk', { opacity: 0, duration: .5, ease: 'steps(8)' }));
-    Classroom.swat(cur, () => { Sound.swat(); setTimeout(Sound.ouch, 140); Scene.shake(10); p.hp--; p.merit = 0; },
-      () => { if (alive().length <= 1) return win(); const keep = msg + (p.hp <= 0 ? ` · ${esc(p.name)} ${L('keluar kelas!', 'is out!')}` : ''); pass(); turn(keep); });
-  }
-  function win() {
-    clearInterval(tick); busy = true; Scene.tension(0); Sound.bell();
-    const w = alive()[0] || pl[cur];
-    Classroom.set({ over: true, anger: 0, typing: false }); Classroom.say(L('Tahniah!', 'Well done!'), 99);
-    const sum = () => {
-      redraw = sum; top();
-      ov.innerHTML = `<div class="cboard winbox"><div class="cbh"><span>${L('KELAS TAMAT', 'CLASS DISMISSED')}</span></div>
-        <div class="row" style="justify-content:center;margin:10px 0"><img class="px" style="width:96px;height:96px" src="${avatar(w.av)}" alt=""><p class="score">${esc(w.name)}</p></div>
-        <p class="chalk">${L('Murid terakhir yang tinggal. Tahniah!', 'Last student standing. Well done!')}</p>
-        <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="again">${L('Main lagi', 'Play again')}</button><button class="btn ghost" id="setup">${L('Tukar pemain', 'Change players')}</button><button class="btn ghost" id="menu">Menu</button></div></div>`;
-      $('#again').onclick = partyPlay; $('#setup').onclick = partySetup; $('#menu').onclick = home;
+
+function joinRoom(code, name, av) {
+  stop(); home.fresh = true;
+  history.replaceState(null, '', '?bilik=' + code);
+  net = { code, name, av, me: null, st: null, seen: 0, tries: 0, typing: false, msg: '' };
+  const n = net, tsub = () => SUB[n.st?.set.sub] || SUB[S.sub] || BANK.subjects[0];
+  let pl = [], sig = '', turnSeen = -1, turnStart = 0, growled = false;
+  const send = m => n.ws?.readyState === 1 && n.ws.send(JSON.stringify(m));
+  const meIdx = () => n.st.players.findIndex(p => p.pid === n.me);
+  const myTurn = () => n.st.phase === 'play' && n.st.players[n.st.cur]?.pid === n.me;
+  function connect() {
+    const ws = n.ws = new WebSocket(`${PARTY_URL}/parties/room/${code}`);
+    ws.onopen = () => { n.tries = 0; send({ t: 'hello', name, av, token: tabToken(), cfg: { sub: S.sub, base: S.set.party, strict: S.set.strict } }); };
+    ws.onmessage = e => { if (net !== n) return; const m = JSON.parse(e.data);
+      if (m.t === 'you') n.me = m.pid;
+      else if (m.t === 'no') { leaveRoom(); partySetup(m.why === 'full' ? L('Kelas penuh (6 murid).', 'Class is full (6 students).') : L('Kelas sudah bermula. Minta kod baru.', 'That class already started. Ask for a new code.')); }
+      else if (m.t === 'typing') Classroom.set({ typing: m.on });
+      else if (m.t === 's') onState(m);
     };
-    sum();
-    tw(g => g.from('.winbox', { scale: .4, opacity: 0, duration: .6, ease: 'back.out(2)' }));
+    ws.onclose = () => { if (n.bye || net !== n) return; n.retry = setTimeout(connect, Math.min(5000, 500 * 2 ** n.tries++)); paintNet(L('Menyambung semula…', 'Reconnecting…')); };
   }
-  Sound.bell(); turn();
+  function paintNet(t) { const w = $('#who'); if (w) w.textContent = t; }
+  function syncClass() { // rebuild the desks when the roll changes; keep cheer animations
+    const s = n.st, key = s.players.map(p => p.pid + p.av + p.name).join();
+    if (key !== sig) { sig = key; pl = s.players.map((p, k) => ({ ...p, cheer: pl[k]?.cheer || 0, img: avatarC(p.av) })); Classroom.start({ players: pl, teacher: teacherFrames(tsub()), cls: '5 AMANAH', cur: s.phase === 'lobby' ? -1 : s.cur, outLabel: L('KELUAR', 'OUT') }); Scene.custom = Classroom.draw; }
+    s.players.forEach((p, k) => { if (!(n.pending === k)) pl[k].hp = p.hp; pl[k].merit = p.merit; });
+  }
+  function onState(s) {
+    const prev = n.st; n.st = s;
+    if (prev && prev.phase !== 'lobby' && s.phase === 'lobby') sig = ''; // room emptied and restarted
+    syncClass();
+    if (s.ev && s.ev.n > n.seen) { const first = !n.seen; n.seen = s.ev.n; if (!first) onEvent(s.ev); }
+    if (s.phase === 'play' && s.turnAt !== turnSeen) { turnSeen = s.turnAt; turnStart = performance.now(); growled = false; Classroom.set({ cur: s.cur, anger: 0, typing: false }); Classroom.say(`${n.fresh ? L('Duduk. ', 'Sit down. ') : ''}${s.players[s.cur].name}, ${L('jawab!', 'answer!')}`, n.fresh ? 2.2 : 1.6); n.fresh = false; Sound.chalk(); n.typing = false; }
+    n.countAt = s.startIn ? performance.now() + s.startIn : 0;
+    render();
+  }
+  function onEvent(e) {
+    const who = n.st.players[e.seat], mine = who?.pid === n.me, ans = e.ans && (e.ans[S.lang] || e.ans.ms);
+    if (e.k === 'start') { Sound.bell(); Classroom.set({ over: false }); n.msg = ''; n.fresh = true; }
+    else if (e.k === 'ready') { if (e.on && who) { Classroom.cheer(e.seat); Classroom.say(L(`Selamat pagi, ${who.name}.`, `Good morning, ${who.name}.`), 1.4); Sound.click(); } }
+    else if (e.k === 'count') { Classroom.say(L('Bangun! Beri salam.', 'Stand up! Greet cikgu.'), 3); Sound.chalk(); }
+    else if (e.k === 'cancel') Classroom.say(L('Eh, belum cukup lagi.', 'Hmm, not enough yet.'), 1.6);
+    else if (e.k === 'right') { Sound.correct(); Classroom.cheer(e.seat); Classroom.say(L('Bagus!', 'Good!'), 1);
+      n.msg = `<span style="color:var(--ok)">${esc(who.name)}: ${L('Betul!', 'Correct!')} <b>${esc(ans)}</b></span>${e.life ? ` · <span style="color:var(--yel)">${L('3 merit = +1 nyawa!', '3 merits = +1 life!')}</span>` : ''}`; if (e.life) setTimeout(Sound.merit, 250); }
+    else if (e.k === 'wrong') { Sound.wrong(); Scene.shake(4); Classroom.say(L('Salah!', 'Wrong!'), .8); n.msg = `<span style="color:var(--red)">${esc(who.name)}: ${L('Salah! Sumbu makin pendek.', 'Wrong! The fuse burns faster.')}</span>`; if (mine) setTimeout(() => { const i = $('#in'); if (i) { shake(i); i.select(); } }); }
+    else if (e.k === 'hint') { Sound.hint(); n.msg = `<span style="color:var(--yel)">${esc(e.hint[S.lang === 'en' ? 0 : 1])}</span>`; }
+    else if (e.k === 'close') { Sound.hint(); n.msg = `<span style="color:var(--yel)">${closeMsg(e.word)}</span>`; }
+    else if (e.k === 'pop') {
+      n.msg = `<span style="color:var(--red)">${L('Sumbu habis!', 'Fuse out!')} ${L('Jawapan', 'Answer')}: <b>${esc(ans)}</b>${e.out ? ` · ${esc(who.name)} ${L('keluar kelas!', 'is out!')}` : ''}</span>`;
+      n.pending = e.seat; pl[e.seat].hp = n.st.players[e.seat].hp + 1; // heart drops when the rotan lands
+      Classroom.set({ anger: 1, typing: false }); Classroom.say(L('Hulur tangan!', 'Hand out!'), 1);
+      Classroom.swat(e.seat, () => { Sound.swat(); setTimeout(Sound.ouch, 140); Scene.shake(10); n.pending = null; pl[e.seat].hp = n.st.players[e.seat].hp; }, () => {});
+      setTimeout(() => $('#board')?.insertAdjacentHTML('beforeend', `<p class="chalk anschalk">${L('Jawapan', 'Answer')}: <b>${esc(ans)}</b></p>`));
+    }
+    else if (e.k === 'win') { Sound.bell(); Classroom.set({ over: true, anger: 0, typing: false }); Classroom.say(L('Tahniah!', 'Well done!'), 99); }
+  }
+  // "Selamat pagi, cikgu!" = ready. More than half of the class -> 3 s countdown (server decides).
+  function greet() {
+    const s = n.st, on = s.players.filter(p => p.on), r = on.filter(p => p.ready).length, need = Math.floor(on.length / 2) + 1, mine = s.players.find(p => p.pid === n.me)?.ready;
+    const status = on.length < 2 ? L('Tunggu sekurang-kurangnya 2 murid.', 'Wait for at least 2 students.')
+      : s.startIn ? `${L('Kelas mula dalam', 'Class starts in')} <b id="cdn">${Math.ceil(s.startIn / 1000)}</b>…`
+      : `${r}/${on.length} ${L('sudah beri salam', 'have greeted')} · ${L('perlu', 'need')} ${need}`;
+    return `<p class="who" style="margin:8px 0 0">${status}</p>
+      <button class="btn ${mine ? 'ghost' : ''}" id="rd" aria-pressed="${!!mine}" ${mine ? `title="${L('Tekan untuk batal', 'Tap to undo')}"` : ''}>${mine ? `✓ ${L('SUDAH BERI SALAM', 'GREETED')}` : L('SELAMAT PAGI, CIKGU!', 'GOOD MORNING, CIKGU!')}</button>`;
+  }
+  function bindGreet() { $('#rd').onclick = () => send({ t: 'ready', on: !n.st.players.find(p => p.pid === n.me)?.ready }); }
+  function render() {
+    redraw = render; top(); const s = n.st; if (!s) return;
+    const sname = s.set.sub === 'all' ? L('Semua subjek', 'All subjects') : esc(subName(tsub())), host = s.host === n.me;
+    if (s.phase === 'lobby') {
+      const link = `${location.origin}${location.pathname}?bilik=${code}`;
+      $('#ov').innerHTML = `<div class="cboard" id="board"><div class="cbh"><span>${L('KOD KELAS', 'CLASS CODE')}</span><span>${s.players.length}/6</span></div>
+          <div class="row" style="gap:18px;align-items:center"><p class="chalk ccode">${code}</p><button class="btn small" id="cp">${L('Salin pautan', 'Copy link')}</button></div>
+          <p class="dim" style="margin:4px 0 0">${L('Kongsi kod atau pautan. Kawan tekan "Masuk Kelas".', 'Share the code or link. Friends tap "Attend Class".')}</p></div>
+        <div class="dock lobby" id="dock">
+          <div class="row" style="justify-content:space-between"><span class="who" id="who">${L('SENARAI KEHADIRAN', 'ROLL CALL')} · ${s.players.length}/6</span><button class="btn ghost small" id="menu">${L('Keluar', 'Leave')}</button></div>
+          <div class="roll">${s.players.map(p => `<span class="chip ${p.ready ? 'ok' : ''}">${p.ready ? '✓ ' : ''}<b>${esc(p.name)}</b>${p.pid === s.host ? ` <i>· ${L('ketua', 'monitor')}</i>` : ''}${p.pid === n.me ? ` <i>· ${L('anda', 'you')}</i>` : ''}</span>`).join('')}</div>
+          ${host ? `<p class="dim" style="margin:8px 0 0;font-size:14px">${L('Subjek', 'Subject')}: <b>${esc(S.sub === 'all' ? L('Semua', 'All') : subName(SUB[S.sub]))}</b> · ${L('Sumbu', 'Fuse')} ${S.set.party}–${S.set.party * 2} s${S.set.strict ? ' · ' + L('makin ketat', 'stricter each round') : ''}</p>` : ''}
+          ${greet()}
+        </div>`;
+      $('#cp').onclick = e => copy(link, e.target);
+      bindGreet();
+    } else if (s.phase === 'over') {
+      const w = s.players[s.ev?.seat] || s.players.find(p => p.hp > 0);
+      $('#ov').innerHTML = `<div class="cboard winbox"><div class="cbh"><span>${L('KELAS TAMAT', 'CLASS DISMISSED')}</span></div>
+        ${w ? `<div class="row" style="justify-content:center;margin:10px 0"><img class="px" style="width:96px;height:96px" src="${avatar(w.av)}" alt=""><p class="score">${esc(w.name)}</p></div>` : ''}
+        <p class="chalk">${L('Murid terakhir yang tinggal. Tahniah!', 'Last student standing. Well done!')}</p>
+        <p class="dim" style="margin:10px 0 0">${L('Main lagi? Beri salam untuk kelas seterusnya.', 'Again? Greet cikgu for the next class.')}</p>${greet()}
+        <div class="row" style="justify-content:center;margin-top:10px"><button class="btn ghost" id="menu">${L('Keluar', 'Leave')}</button></div></div>`;
+      bindGreet();
+    } else {
+      const holder = s.players[s.cur], mine = myTurn(), def = s.q && (s.q[S.lang] || s.q.ms);
+      const keep = $('#in')?.value || '';
+      $('#ov').innerHTML = `<div class="cboard" id="board"><div class="cbh"><span>5 AMANAH · ${sname} · ${L('Pusingan', 'Round')} ${s.round + 1}</span><span>${L('Giliran', 'Turn')}: <b>${esc(holder.name)}</b></span></div><p class="chalk" id="cq">${esc(def || '')}</p></div>
+        <div class="dock" id="dock"><div class="row" style="justify-content:space-between"><span class="who" id="who">${mine ? L('GILIRAN ANDA — JAWAB!', 'YOUR TURN — ANSWER!') : `${esc(holder.name)} ${L('sedang menjawab…', 'is answering…')}`}</span><button class="btn ghost small" id="menu">${L('Keluar', 'Leave')}</button></div>
+          ${mine && s.phase === 'play' ? `<form class="ans" id="f" style="margin-top:6px"><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${L('Taip istilah…', 'Type the term…')}" aria-label="${L('Jawapan', 'Answer')}"><button class="btn">${L('Hantar', 'Send')}</button></form>` : ''}
+          <div class="fb" id="fb" aria-live="polite">${n.msg}</div></div>`;
+      const inp = $('#in');
+      if (inp) {
+        inp.value = keep; inp.focus();
+        inp.oninput = () => { const on = !!inp.value; if (on !== n.typing) { n.typing = on; send({ t: 'typing', on }); } };
+        $('#f').onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (v) send({ t: 'answer', text: v }); inp.select(); };
+      }
+    }
+    $('#menu').onclick = () => { leaveRoom(); home(); };
+  }
+  // cikgu mood is theatre only: it follows time on this turn, not the hidden fuse
   tick = setInterval(() => {
-    if (busy) return;
-    const before = Math.ceil(left); left -= .1;
-    const k = 1 - left / T, anger = Math.max(0, (k - .35) / .65);
-    Classroom.set({ anger, timeFrac: k });
+    if (net === n && n.countAt) { const c = $('#cdn'), v = Math.max(0, Math.ceil((n.countAt - performance.now()) / 1000)); if (c && c.textContent !== String(v)) { c.textContent = v; if (v) Sound.tick(.5); } }
+    if (net !== n || n.st?.phase !== 'play') return;
+    const k = Math.min(1, (performance.now() - turnStart) / 9000), anger = Math.max(0, (k - .35) / .65);
+    Classroom.set({ anger, timeFrac: k }); Scene.tension(k > .7 ? (k - .7) / .3 * .4 : 0);
     if (anger > .66 && !growled) { growled = true; Sound.growl(); Classroom.say(L('Cepat!', 'Hurry up!'), 1); }
-    Scene.tension(k > .7 ? (k - .7) / .3 * .5 : 0);
-    paintTimer();
-    if (Math.ceil(left) < before && left < 4 && left > 0) { Sound.tick(k); if (left < 2) Sound.heart(); }
-    if (left <= 0) fail();
   }, 100);
+  sky('party'); app.innerHTML = '';
+  $('#ov').innerHTML = `<div class="dock lobby"><span class="who" id="who">${L('Masuk ke kelas', 'Walking into class')} ${code}…</span></div>`;
+  connect();
 }
 
 // ---------- Settings: sound, timing, profiles (read-only stats; no import, so no editing your own XP) ----------
@@ -622,8 +668,8 @@ function settings(focus) {
     ${seg(L('Bunyi', 'Sound'), L('Kesan bunyi', 'Sound effects'), 'data-mute', [[0, L('Buka', 'On'), !S.mute], [1, L('Tutup', 'Off'), S.mute]])}
     ${seg(L('Tahap kesukaran', 'Difficulty'), L('Masa menjawab: Mudah 10 s · Sederhana 15 s · Sukar 20 s', 'Answer time: Easy 10 s · Medium 15 s · Hard 20 s'), 'data-diff', DIFFS.map(d => [d, diffName(d), S.diff === d]))}
     ${row('next', L('Jeda sebelum soalan seterusnya', 'Gap before next question'), L('Selepas betul atau salah', 'After a right or wrong answer'), [2, 3, 5])}
-    ${row('party', L('Masa giliran Parti Kelas', 'Parti Kelas turn time'), L('Masa permulaan untuk setiap murid', 'Starting time for each student'), [8, 10, 12, 15, 20])}
-    ${row('strict', L('Makin ketat setiap pusingan', 'Stricter each round'), L('Parti Kelas: tolak 0.75 s setiap pusingan', 'Parti Kelas: 0.75 s less each round'), [true, false], v => v ? L('Ya', 'On') : L('Tidak', 'Off'))}
+    ${row('party', L('Sumbu Parti Kelas', 'Parti Kelas fuse'), L('Sumbu rahsia: antara masa ini hingga 2×', 'Hidden fuse: between this and 2×'), [8, 10, 12, 15, 20])}
+    ${row('strict', L('Makin ketat setiap pusingan', 'Stricter each round'), L('Parti Kelas: sumbu 0.75 s lebih pendek setiap pusingan', 'Parti Kelas: fuse 0.75 s shorter each round'), [true, false], v => v ? L('Ya', 'On') : L('Tidak', 'Off'))}
     <div class="row" style="margin-top:12px;justify-content:space-between"><button class="btn ghost small" id="reset">${L('Set semula masa', 'Reset timing')}</button><button class="btn" id="menu">${L('Siap', 'Done')}</button></div></div></section>
     <div class="setside"><section class="panel" id="howto"><div class="ph"><span>${L('CARA BERMAIN', 'HOW TO PLAY')}</span></div><div class="pb"><ol class="how">
       <li>${L('Pilih cikgu (subjek) dan bahasa BM atau EN.', 'Pick a cikgu (subject) and BM or EN.')}</li>
@@ -665,5 +711,5 @@ document.documentElement.lang = S.lang;
 const warn = w => console.warn('[questions]', w);
 Questions.load(BANK, warn)
   .catch(e => { console.error('[ilmu] load failed, using the local bank', e); Ilmu.config.endpoint = ''; return Questions.load(BANK, warn); })
-  .then(list => { Q = list; home(); });
+  .then(list => { Q = list; if (new URLSearchParams(location.search).get('bilik')) partySetup(); else home(); }); // shared class links open the party
 }
