@@ -42,6 +42,13 @@ Until the API is connected, `ilmu.js` serves the seed bank through the same JSON
 holds the API key (`POST /retrieve`, `/generate`, `/explain`; schemas in `ilmu.js`). Open the game with
 `?ilmu=mock` to tag questions with placeholder papers and preview the source trail.
 
+## Caveats (temporary, until ilmu and real papers are in)
+
+- **No real past-year papers yet.** Every question comes from our own seed bank and is labelled "MauStudy bank · KSSM DSKP". The school/year/state papers shown with `?ilmu=mock` are placeholders (fake "SMK Contoh" schools, stamped CONTOH), for previewing only.
+- **Difficulty tags are a heuristic.** Seed questions are tagged easy/medium/hard by a rough rule (answer length, number of near-miss hints, calculations). Real tags should come from ilmu.
+- **The tutor is offline.** Until `/explain` is connected, the after-match notes are the bank's own explanations, and the summary says so.
+- **The new fill-in-the-blank questions** (6) need a subject teacher's check, like the rest of the bank.
+
 ## Content
 
 Definitions are written in our own words from the KSSM DSKP learning standards, not copied from textbooks or past papers. They still need checking by a subject teacher.
