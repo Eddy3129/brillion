@@ -170,7 +170,7 @@ const Classroom = (() => {
       // beside the board when it fits there; otherwise just under the board, to the cikgu's right (the board is a DOM layer on top)
       const fitsLeft = L.side && !sw && w <= L.bt.l - 5;
       const bx = fitsLeft ? Math.max(2, Math.min(L.bt.l - w - 3, tp.x - w / 2)) : Math.max(2, Math.min(W - w - 2, tp.x + 18));
-      const by = fitsLeft ? tp.y - 50 * z - 14 : L.side && !sw ? Math.max(tp.y - 54 * z, L.bt.b + 8) : tp.y - 54 * z;
+      const by = fitsLeft ? tp.y - 50 * z - 14 : sw ? tp.y - 54 * z : Math.max(tp.y - 54 * z, L.bt.b + 8);
       rect(bx, by, w, 12, '#ffffff'); rect(bx, by + 12, w, 1, '#10131c'); rect(bx + 2, by + 12, 4, 3, '#ffffff');
       cx.fillStyle = '#10131c'; cx.textAlign = 'left'; cx.fillText(st.say.text, bx + 5, by + 9);
     }
