@@ -407,13 +407,13 @@ function partySetup(err = '') {
         <li>${L('3 betul = +1 nyawa. Murid terakhir menang.', '3 right = +1 life. Last student standing wins.')}</li></ul></div>
     <div class="dock lobby" id="dock">
       <div class="row" style="justify-content:space-between"><span class="who">${L('ANDA', 'YOU')}</span><button class="btn ghost small" id="menu">Menu</button></div>
-      <div class="row" style="margin:8px 0;gap:12px;flex-wrap:nowrap">
-        <div class="avs seat" style="padding:6px"><div class="avs"><button class="arr" data-step="-1" aria-label="${L('Watak sebelum', 'Previous character')}">&lt;</button><img class="px" id="myav" src="${avatar(me.av)}" alt=""><button class="arr" data-step="1" aria-label="${L('Watak seterusnya', 'Next character')}">&gt;</button></div></div>
+      <div class="row" style="margin:8px 0;gap:8px;flex-wrap:nowrap">
+        <div class="avpick"><button class="arr" data-step="-1" aria-label="${L('Watak sebelum', 'Previous character')}">&lt;</button><img class="px" id="myav" src="${avatar(me.av)}" alt=""><button class="arr" data-step="1" aria-label="${L('Watak seterusnya', 'Next character')}">&gt;</button></div>
         <div class="setup-row" style="flex:1;margin:0"><input id="nm" maxlength="12" value="${esc(P().name.slice(0, 12))}" aria-label="${L('Nama anda', 'Your name')}"></div></div>
       <div class="row" style="gap:8px;flex-wrap:wrap">
         <button class="btn" id="mk">${L('Buka Kelas', 'Start a Class')}</button>
-        <form class="setup-row" id="jf" style="flex:1;margin:0"><input id="cd" maxlength="4" value="${esc(code)}" placeholder="${L('KOD KELAS', 'CLASS CODE')}" aria-label="${L('Kod kelas', 'Class code')}" style="text-transform:uppercase;letter-spacing:.3em;font:700 18px Silkscreen,monospace"><button class="btn ghost">${L('Masuk Kelas', 'Attend Class')}</button></form></div>
-      <p class="fb" id="pfb" aria-live="polite" style="color:var(--red)">${esc(err)}</p>
+        <form class="setup-row" id="jf" style="flex:1;margin:0"><input id="cd" maxlength="4" value="${esc(code)}" placeholder="${L('KOD KELAS', 'CLASS CODE')}" aria-label="${L('Kod kelas', 'Class code')}" class="codein"><button class="btn ghost">${L('Masuk Kelas', 'Attend Class')}</button></form></div>
+      <p class="fb" id="pfb" aria-live="polite" style="color:var(--red);min-height:0;margin:6px 0 0">${esc(err)}</p>
     </div>`;
   $('#ov').querySelectorAll('[data-step]').forEach(b => b.onclick = () => {
     me.av = (me.av + +b.dataset.step + AVATARS.length) % AVATARS.length; S.pav = me.av; save();
@@ -487,8 +487,8 @@ function joinRoom(code, name, av) {
     const status = on.length < 2 ? L('Tunggu sekurang-kurangnya 2 murid.', 'Wait for at least 2 students.')
       : s.startIn ? `${L('Kelas mula dalam', 'Class starts in')} <b id="cdn">${Math.ceil(s.startIn / 1000)}</b>…`
       : `${r}/${on.length} ${L('sudah beri salam', 'have greeted')} · ${L('perlu', 'need')} ${need}`;
-    return `<p class="who" style="margin:10px 0 0">${status}</p>
-      <button class="btn big ${mine ? 'ghost' : ''}" id="rd" aria-pressed="${!!mine}">${mine ? `✓ ${L('SUDAH BERI SALAM', 'GREETED')} <small>(${L('tekan untuk batal', 'tap to undo')})</small>` : L('SELAMAT PAGI, CIKGU!', 'GOOD MORNING, CIKGU!')}</button>`;
+    return `<p class="who" style="margin:8px 0 0">${status}</p>
+      <button class="btn ${mine ? 'ghost' : ''}" id="rd" aria-pressed="${!!mine}" ${mine ? `title="${L('Tekan untuk batal', 'Tap to undo')}"` : ''}>${mine ? `✓ ${L('SUDAH BERI SALAM', 'GREETED')}` : L('SELAMAT PAGI, CIKGU!', 'GOOD MORNING, CIKGU!')}</button>`;
   }
   function bindGreet() { $('#rd').onclick = () => send({ t: 'ready', on: !n.st.players.find(p => p.pid === n.me)?.ready }); }
   function render() {
@@ -497,12 +497,12 @@ function joinRoom(code, name, av) {
     if (s.phase === 'lobby') {
       const link = `${location.origin}${location.pathname}?bilik=${code}`;
       $('#ov').innerHTML = `<div class="cboard" id="board"><div class="cbh"><span>${L('KOD KELAS', 'CLASS CODE')}</span><span>${s.players.length}/6</span></div>
-          <p class="chalk" style="font-size:clamp(48px,9vw,110px);letter-spacing:.2em;margin:0">${code}</p>
-          <div class="row"><button class="btn small" id="cp">${L('Salin pautan', 'Copy link')}</button><span class="dim">${esc(link)}</span></div></div>
+          <div class="row" style="gap:18px;align-items:center"><p class="chalk ccode">${code}</p><button class="btn small" id="cp">${L('Salin pautan', 'Copy link')}</button></div>
+          <p class="dim" style="margin:4px 0 0">${L('Kongsi kod atau pautan. Kawan tekan "Masuk Kelas".', 'Share the code or link. Friends tap "Attend Class".')}</p></div>
         <div class="dock lobby" id="dock">
           <div class="row" style="justify-content:space-between"><span class="who" id="who">${L('SENARAI KEHADIRAN', 'ROLL CALL')} · ${s.players.length}/6</span><button class="btn ghost small" id="menu">${L('Keluar', 'Leave')}</button></div>
-          <div class="seats">${s.players.map(p => `<div class="seat"><img class="px" src="${avatar(p.av)}" alt=""><b style="font-size:13px">${esc(p.name)}</b><small class="dim">${p.pid === s.host ? L('KETUA KELAS', 'CLASS MONITOR') : ''}${p.pid === n.me ? (p.pid === s.host ? ' · ' : '') + L('ANDA', 'YOU') : ''}</small>${p.ready ? `<span class="hadir">✓ ${L('HADIR', 'PRESENT')}</span>` : ''}</div>`).join('')}</div>
-          ${host ? `<p class="dim" style="margin:6px 0 0">${L('Subjek', 'Subject')}: <b>${esc(S.sub === 'all' ? L('Semua', 'All') : subName(SUB[S.sub]))}</b> · ${L('Sumbu', 'Fuse')} ${S.set.party}–${S.set.party * 2} s${S.set.strict ? ' · ' + L('makin ketat', 'stricter each round') : ''}</p>` : ''}
+          <div class="roll">${s.players.map(p => `<span class="chip ${p.ready ? 'ok' : ''}">${p.ready ? '✓ ' : ''}<b>${esc(p.name)}</b>${p.pid === s.host ? ` <i>· ${L('ketua', 'monitor')}</i>` : ''}${p.pid === n.me ? ` <i>· ${L('anda', 'you')}</i>` : ''}</span>`).join('')}</div>
+          ${host ? `<p class="dim" style="margin:8px 0 0;font-size:14px">${L('Subjek', 'Subject')}: <b>${esc(S.sub === 'all' ? L('Semua', 'All') : subName(SUB[S.sub]))}</b> · ${L('Sumbu', 'Fuse')} ${S.set.party}–${S.set.party * 2} s${S.set.strict ? ' · ' + L('makin ketat', 'stricter each round') : ''}</p>` : ''}
           ${greet()}
         </div>`;
       $('#cp').onclick = e => copy(link, e.target);
