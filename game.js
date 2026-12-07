@@ -152,11 +152,12 @@ let tick = null, later = null, redraw = () => {};
 const stop = () => { Scene.home = false; clearInterval(tick); clearTimeout(later); tick = later = null; document.onkeydown = null; Scene.tension(0); Scene.custom = null; $('#ov').innerHTML = ''; leaveRoom(); };
 function top() {
   topbar.innerHTML = `<div class="langsw" role="group" aria-label="Language / Bahasa"><span class="lt">${L('BAHASA', 'LANGUAGE')}</span>${['en', 'ms'].map(l => `<button class="${S.lang === l ? 'on' : ''}" data-lang="${l}" aria-pressed="${S.lang === l}">${l === 'ms' ? 'BM' : 'EN'}</button>`).join('')}</div>
-    ${net ? '' : (() => { const onP = redraw === profile, onS = redraw === settings, hm = L('Laman utama', 'Home'); // the open page's icon becomes Home
+    ${net || redraw === partySetup ? `<button class="ib icon" id="hm" aria-label="${L('Laman utama', 'Home')}" title="${L('Laman utama', 'Home')}">${pix(HOME)}</button>` : (() => { const onP = redraw === profile, onS = redraw === settings, hm = L('Laman utama', 'Home'); // the open page's icon becomes Home
       return `<button class="ib icon" id="prof" aria-label="${onP ? hm : L('Profil', 'Profile')}" title="${onP ? hm : L('Profil', 'Profile')}">${pix(onP ? HOME : PERSON)}</button>
     <button class="ib icon" id="gear" aria-label="${onS ? hm : L('Tetapan', 'Settings')}" title="${onS ? hm : L('Tetapan', 'Settings')}">${pix(onS ? HOME : GEAR)}</button>`; })()}`;
   topbar.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; Scene.lang = S.lang; document.documentElement.lang = S.lang; save(); redraw(); });
-  if (!net) { $('#prof').onclick = () => redraw === profile ? home() : profile(); $('#gear').onclick = () => redraw === settings ? home() : settings(); }
+  if (net || redraw === partySetup) $('#hm').onclick = home; // leaving a room through Home also disconnects (stop -> leaveRoom)
+  else { $('#prof').onclick = () => redraw === profile ? home() : profile(); $('#gear').onclick = () => redraw === settings ? home() : settings(); }
 }
 // Pixel icons as crisp SVG rects (no icon font, no emoji)
 const GEAR = ['....XXXX....', '....XXXX....', '.XX.XXXX.XX.', '.XXXXXXXXXX.', '..XXXXXXXX..', 'XXXXX..XXXXX', 'XXXXX..XXXXX', '..XXXXXXXX..', '.XXXXXXXXXX.', '.XX.XXXX.XX.', '....XXXX....', '....XXXX....'];
@@ -764,7 +765,7 @@ function profile(editing = false) {
       <span class="seg" aria-hidden="true">${Array.from({ length: 10 }, (_, k) => `<i class="${pool.length && k < Math.round(seen.length / pool.length * 10) ? 'f' : ''}"></i>`).join('')}</span>
       <span class="acc ${a == null ? 'na' : a >= 70 ? 'hi' : a >= 40 ? 'mid' : 'lo'}">${a == null ? '—' : a + '%'}</span></li>`;
   }).join('');
-  app.innerHTML = `<div class="profwrap"><section class="panel"><div class="ph"><span>${L('PROFIL', 'PROFILE')}</span><span>${L('Dalam pelayar ini', 'This browser only')}</span></div><div class="pb">
+  app.innerHTML = `<div class="profwrap"><section class="panel"><div class="ph"><span>${L('PROFIL', 'PROFILE')}</span></div><div class="pb">
     <div class="idcard"><img class="px" src="${avatar(S.pav | 0)}" alt="">
       <div class="idm">${editing
         ? `<form id="rn" class="rn"><input id="rni" maxlength="14" value="${esc(p.name)}" aria-label="${L('Nama', 'Name')}"><button class="btn small">${L('Simpan', 'Save')}</button><button type="button" class="btn ghost small" id="rnc">${L('Batal', 'Cancel')}</button></form>`

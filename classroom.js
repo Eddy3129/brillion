@@ -50,64 +50,119 @@ const Classroom = (() => {
     return { bt, floorY, desks, home, side, z };
   }
 
-  function room(W, H, t, L) {
-    const { bt, floorY } = L, ceilH = Math.max(6, Math.round(bt.t - 22));
-    // ceiling, tube lights, ceiling fans
-    rect(0, 0, W, ceilH, '#e9e4d6'); rect(0, ceilH - 1, W, 1, '#c9c2ae');
-    for (const fx of [W * .18, W * .5, W * .82]) { rect(fx - 12, Math.max(1, ceilH * .35), 24, 2, '#ffffff'); rect(fx - 12, Math.max(1, ceilH * .35) + 2, 24, 1, '#cfd6e0'); }
-    for (const fx of [W * .32, W * .68]) {
-      const fy = Math.min(ceilH + 6, bt.t - 8);
-      rect(fx, 0, 1, fy, '#8d99ae');
-      for (let k = 0; k < 3; k++) { const a = t * 9 + k * 2.094, len = Math.cos(a) * 14; rect(Math.min(fx, fx + len), fy, Math.abs(len) + 1, 2, k ? '#b9c0cc' : '#d5dbe4'); }
-      rect(fx - 2, fy - 1, 5, 3, '#59607a');
-    }
-    // wall with dado band
-    rect(0, ceilH, W, floorY - ceilH, '#f2e2a8'); rect(0, floorY - 14, W, 14, '#d9b86c'); rect(0, floorY - 14, W, 1, '#c29c50'); rect(0, floorY - 2, W, 2, '#8a6a3a');
-    // louvre windows each side of the board
-    for (const [x0, x1] of [[6, bt.l - 46], [bt.r + 46, W - 6]]) {
-      const w = x1 - x0; if (w < 26) continue;
-      const wy = ceilH + 10, wh = Math.max(20, floorY - 28 - wy);
-      rect(x0 - 2, wy - 2, w + 4, wh + 4, '#5b7a99');
-      const g = cx.createLinearGradient(0, wy, 0, wy + wh); g.addColorStop(0, '#8fd0f2'); g.addColorStop(1, '#d6f0ff'); cx.fillStyle = g; cx.fillRect(Math.round(x0), Math.round(wy), Math.round(w), Math.round(wh));
-      rect(x0, wy + wh * .7, w, wh * .3, '#6fb07a');
-      for (let y = wy + 2; y < wy + wh; y += 4) { rect(x0, y, w, 1, 'rgba(255,255,255,.55)'); rect(x0, y + 1, w, 1, 'rgba(80,110,140,.35)'); }
-      for (let x = x0; x < x1; x += Math.max(14, w / 3)) rect(x, wy, 2, wh, '#5b7a99');
-    }
-    // Jalur Gemilang (left) and class plate above the board
-    if (bt.l > 70) {
-      const fx = bt.l - 40, fy = ceilH + 8;
-      for (let i = 0; i < 14; i++) rect(fx, fy + i, 24, 1, i % 2 ? '#ffffff' : '#cc0001');
-      rect(fx, fy, 12, 8, '#010066'); rect(fx + 3, fy + 2, 3, 4, '#ffcc00'); rect(fx + 4, fy + 2, 2, 4, '#010066'); rect(fx + 7, fy + 3, 2, 2, '#ffcc00');
-      rect(fx - 1, fy, 1, 20, '#8a6a3a');
-    }
-    // wall clock (red hand sweeps with the turn timer) and notice board
-    const ckx = Math.min(W - 14, bt.r + 22), cky = ceilH + 16;
-    if (bt.r + 34 < W) {
-      cx.fillStyle = '#10131c'; cx.beginPath(); cx.arc(ckx, cky, 10, 0, 7); cx.fill();
-      cx.fillStyle = '#ffffff'; cx.beginPath(); cx.arc(ckx, cky, 8, 0, 7); cx.fill();
-      const a = st.timeFrac * 6.283 - 1.571; cx.strokeStyle = '#e63946'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(ckx, cky); cx.lineTo(ckx + Math.cos(a) * 7, cky + Math.sin(a) * 7); cx.stroke();
-      cx.strokeStyle = '#10131c'; cx.beginPath(); cx.moveTo(ckx, cky); cx.lineTo(ckx, cky - 5); cx.moveTo(ckx, cky); cx.lineTo(ckx + 4, cky); cx.stroke();
-    }
-    if (W - bt.r > 60) {
-      const nx = bt.r + 40, ny = ceilH + 32, nw = Math.min(50, W - nx - 52 > 0 ? 50 : W - nx - 8), nh = 26;
-      if (nw > 20) { rect(nx, ny, nw, nh, '#b07a45'); rect(nx, ny, nw, 1, '#d29a62'); for (const [px, py, c] of [[3, 3, '#ffffff'], [16, 5, '#ffe066'], [30, 3, '#9fe1ff'], [8, 14, '#ffb3c7'], [24, 15, '#ffffff']]) if (px + 12 < nw) { rect(nx + px, ny + py, 11, 8, c); rect(nx + px + 5, ny + py, 1, 1, '#e63946'); } }
-    }
-    // terrazzo floor with perspective lines
-    rect(0, floorY, W, H - floorY, '#bdb7a9');
-    cx.fillStyle = '#a9a394'; for (let i = 0; i < 160; i++) cx.fillRect((i * 97) % W, floorY + (i * 61) % Math.max(1, H - floorY), 1, 1);
-    for (let k = 1; k < 12; k++) rect(0, floorY + k * k * 2.2, W, 1, 'rgba(120,112,98,.45)');
-    cx.strokeStyle = 'rgba(120,112,98,.35)'; cx.lineWidth = 1;
-    for (let i = -8; i <= 8; i++) { cx.beginPath(); cx.moveTo(W / 2 + i * 22, floorY); cx.lineTo(W / 2 + i * 70, H); cx.stroke(); }
-    // teacher's desk beside the board (only when there is room)
-    const tdx = bt.r + 8, tdy = floorY + 8;
-    if (tdx + 56 < W) rect(tdx, tdy - 6, 56, 6, '#8a5a2b'); rect(tdx, tdy - 6, 56, 1, '#b07a45'); if (tdx + 56 < W) { rect(tdx + 2, tdy, 52, 12, '#6e4520');
-    rect(tdx + 6, tdy - 11, 12, 5, '#3a86ff'); rect(tdx + 7, tdy - 14, 10, 3, '#e63946'); rect(tdx + 40, tdy - 12, 6, 6, '#2ec4b6'); }
+  // ---------- the room: a cosy 3/4 top-down interior ----------
+  // Warm pixel palette, light from the windows, and small living details (dust in sunbeams, swaying
+  // plants and curtains, a spinning globe, a breathing cat, drifting clouds outside).
+  const hsh = (a, b) => (((a * 73856093) ^ (b * 19349663)) >>> 0) % 1000 / 1000;
+  const mixc = (a, b, k) => { const p = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+  const disc = (x, y, r, c) => { for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy)); rect(x - w, y + dy, w * 2, 1, c); } };
+  const box = (x, y, w, h, c) => { rect(x, y, w, h, c); rect(x, y, w, 1, mixc(c, '#fff4d6', .35)); rect(x, y, 1, h, mixc(c, '#fff4d6', .2)); rect(x + w - 1, y, 1, h, mixc(c, '#1a0f08', .3)); rect(x, y + h - 1, w, 1, mixc(c, '#1a0f08', .4)); };
+
+  function windowAt(x, y, w, h, t) {
+    box(x - 3, y - 3, w + 6, h + 6, '#7a4e2a'); // frame
+    const g = cx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#7cc8f0'); g.addColorStop(1, '#cdeefe'); cx.fillStyle = g; cx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    for (let k = 0; k < 2; k++) { const cxp = x + ((t * 3 + k * w * .6) % (w + 30)) - 15, cy = y + 4 + k * h * .25; rect(cxp, cy, 14, 4, '#ffffff'); rect(cxp + 3, cy - 2, 7, 2, '#ffffff'); } // clouds drift by
+    for (let i = 0; i < w; i += 6) { const th = 6 + hsh(i, 7) * 6; rect(x + i, y + h - th, 7, th, i % 12 ? '#4f9a52' : '#3f8a46'); } // treetops
+    rect(x + w / 2 - 1, y, 2, h, '#7a4e2a'); rect(x, y + h / 2 - 1, w, 2, '#7a4e2a'); // mullions
+    rect(x + 2, y + 2, 3, h * .4, 'rgba(255,255,255,.6)');
+    box(x - 6, y + h + 2, w + 12, 4, '#9a6a3a'); // sill
+    const sway = Math.sin(t * 1.3) * 1.5; // curtains
+    for (const [cxp, dir] of [[x - 8, 1], [x + w + 2, -1]]) for (let k = 0; k < h + 8; k++) { const bulge = Math.sin(k / (h + 8) * 3.14) * (3 + sway * dir); rect(cxp + (dir > 0 ? 0 : -bulge), y - 4 + k, 6 + bulge, 1, k % 4 ? '#d8574f' : '#b8433c'); }
+    rect(x - 10, y - 6, w + 20, 2, '#5a3a1e'); // rod
+    disc(x + w - 8, y + h - 1, 3, '#c0583a'); rect(x + w - 10, y + h - 7, 1, 4, '#4f9a52'); rect(x + w - 7, y + h - 8, 1, 5, '#5aac5e'); // flower pot on the sill
   }
 
-  function desk(x, y, z) {
+  function room(W, H, t, L) {
+    const { bt, floorY } = L, ws = Math.max(10, Math.min(28, Math.round(floorY * .22))); // wainscot height
+    // wall: striped wallpaper, crown moulding, wood wainscoting, skirting
+    rect(0, 0, W, floorY, '#f1dfba');
+    for (let x = 0; x < W; x += 8) rect(x, 0, 3, floorY - ws, '#ead3a6');
+    for (let x = 4; x < W; x += 16) for (let y = 10; y < floorY - ws - 4; y += 16) rect(x, y + ((x / 16) % 2) * 8, 1, 1, '#d9b98a');
+    rect(0, 0, W, 4, '#6a4426'); rect(0, 4, W, 1, '#a8703f');
+    const wy = floorY - ws; rect(0, wy, W, ws, '#a8703f'); rect(0, wy, W, 2, '#c98d56'); rect(0, wy + 2, W, 1, '#6a4426');
+    for (let x = 4; x < W - 10; x += 22) { rect(x, wy + 5, 18, ws - 9, '#9a6435'); rect(x, wy + 5, 18, 1, '#7a4e2a'); rect(x, wy + ws - 5, 18, 1, '#c98d56'); }
+    rect(0, floorY - 3, W, 3, '#4a2e18');
+    // windows, flag, clock, notice board in the wall space either side of the chalkboard
+    const zones = [[4, bt.l - 6], [bt.r + 6, W - 4]], top = Math.max(10, bt.t + 2), wh = Math.max(16, wy - top - 12);
+    zones.forEach(([a, b], side) => {
+      const zw = b - a; if (zw < 34) return;
+      const ww = Math.min(zw - 22, 72), wx = side ? a + 14 : b - ww - 14;
+      windowAt(wx, top, ww, wh, t + side * 3);
+      // sunbeam onto the floor, with dust drifting in it
+      cx.save(); cx.globalAlpha = .1; cx.fillStyle = '#fff2b0'; cx.beginPath(); cx.moveTo(wx, top + wh); cx.lineTo(wx + ww, top + wh); cx.lineTo(wx + ww + 60 * (side ? -1 : 1) + (side ? 0 : 40), H); cx.lineTo(wx + 60 * (side ? -1 : 1) + (side ? -40 : 0), H); cx.fill(); cx.restore();
+      for (let k = 0; k < 10; k++) { const ph = (t * .05 + hsh(k, side)) % 1, dx = wx + hsh(k, 3) * ww + ph * 40 * (side ? -1 : 1), dy = top + wh + ph * (H - top - wh) * .7; rect(dx + Math.sin(t + k) * 2, dy, 1, 1, `rgba(255,248,210,${.7 * Math.sin(ph * 3.14)})`); }
+      if (side === 0 && wx - a > 30) { const fx = a + 4, fy = top + 2; rect(fx - 1, fy, 1, 24, '#6a4426'); for (let i = 0; i < 14; i++) rect(fx, fy + i, 24 + Math.round(Math.sin(t * 3 + i * .4)), 1, i % 2 ? '#ffffff' : '#cc0001'); rect(fx, fy, 12, 8, '#010066'); rect(fx + 3, fy + 2, 3, 4, '#ffcc00'); rect(fx + 4, fy + 2, 2, 4, '#010066'); rect(fx + 7, fy + 3, 2, 2, '#ffcc00'); }
+      if (side === 1) {
+        const ckx = wx + ww + 16, cky = top + 10;
+        if (ckx + 10 < W) { disc(ckx, cky, 10, '#6a4426'); disc(ckx, cky, 8, '#fffaf0'); for (let h = 0; h < 12; h++) rect(ckx + Math.cos(h * .524) * 6, cky + Math.sin(h * .524) * 6, 1, 1, '#6a4426');
+          const a = st.timeFrac * 6.283 - 1.571, now = new Date(), ha = (now.getHours() % 12 + now.getMinutes() / 60) * .524 - 1.571;
+          cx.strokeStyle = '#2b2d42'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(ckx, cky); cx.lineTo(ckx + Math.cos(ha) * 4, cky + Math.sin(ha) * 4); cx.stroke();
+          cx.strokeStyle = '#e63946'; cx.beginPath(); cx.moveTo(ckx, cky); cx.lineTo(ckx + Math.cos(a) * 7, cky + Math.sin(a) * 7); cx.stroke(); rect(ckx, cky, 1, 1, '#2b2d42');
+          const pa = Math.sin(t * 3) * .5; cx.strokeStyle = '#c9a040'; cx.beginPath(); cx.moveTo(ckx, cky + 10); cx.lineTo(ckx + Math.sin(pa) * 8, cky + 10 + Math.cos(pa) * 8); cx.stroke(); disc(ckx + Math.sin(pa) * 8, cky + 18 + Math.cos(pa) * 0, 2, '#e9c46a'); }
+        const nx = ckx - 8, ny = top + 34, nw = Math.min(46, W - nx - 4);
+        if (nw > 24 && ny + 26 < wy) { box(nx, ny, nw, 26, '#b07a45'); for (const [px, py, c] of [[3, 3, '#ffffff'], [15, 5, '#ffe066'], [28, 3, '#9fe1ff'], [7, 14, '#ffb3c7'], [21, 15, '#ffffff']]) if (px + 11 < nw) { rect(nx + px, ny + py, 11, 8, c); rect(nx + px + 5, ny + py, 1, 1, '#e63946'); } }
+      }
+    });
+    // floor: warm wooden planks, staggered seams, per-plank tone, a little grain; darker near the wall
+    const ph = 7;
+    for (let r = 0; (floorY + r * ph) < H; r++) {
+      const y = floorY + r * ph, off = (r % 3) * 17;
+      for (let x = -off; x < W; x += 52) {
+        const k = hsh(r, x), base = k < .33 ? '#c48a52' : k < .66 ? '#b97f48' : '#cf9660';
+        rect(x, y, 51, ph - 1, base); rect(x, y, 51, 1, mixc(base, '#ffe2b0', .25));
+        if (k > .5) rect(x + 8 + k * 20, y + 3, 10, 1, mixc(base, '#7a4e2a', .35));
+        if (k > .85) rect(x + 30, y + 2, 2, 2, mixc(base, '#5a3a1e', .5)); // knot
+        rect(x + 51, y, 1, ph - 1, '#7a4e2a');
+      }
+      rect(0, y + ph - 1, W, 1, '#8a5a32');
+    }
+    for (let k = 0; k < 6; k++) rect(0, floorY + k, W, 1, `rgba(40,20,8,${.3 - k * .05})`);
+    // rug under the desks
+    if (L.desks.length) {
+      const xs = L.desks.map(d => d.x), ys = L.desks.map(d => d.y), z = L.z;
+      const rx = Math.min(...xs) - 44 * z, rw = Math.max(...xs) - Math.min(...xs) + 88 * z, ry = Math.min(...ys) - 6 * z, rh = Math.max(...ys) - Math.min(...ys) + 40 * z;
+      rect(rx, ry, rw, rh, '#8a2f35'); rect(rx + 3, ry + 3, rw - 6, rh - 6, '#a83a42');
+      rect(rx + 6, ry + 6, rw - 12, 2, '#e9c46a'); rect(rx + 6, ry + rh - 8, rw - 12, 2, '#e9c46a'); rect(rx + 6, ry + 6, 2, rh - 12, '#e9c46a'); rect(rx + rw - 8, ry + 6, 2, rh - 12, '#e9c46a');
+      for (let x = rx + 14; x < rx + rw - 14; x += 12) for (let y = ry + 14; y < ry + rh - 14; y += 12) { rect(x, y + 2, 1, 1, '#e9c46a'); rect(x + 2, y, 1, 1, '#e9c46a'); rect(x + 4, y + 2, 1, 1, '#e9c46a'); rect(x + 2, y + 4, 1, 1, '#e9c46a'); }
+      for (let x = rx; x < rx + rw; x += 3) { rect(x, ry - 2, 1, 2, '#e9c46a'); rect(x, ry + rh, 1, 2, '#e9c46a'); } // fringe
+    }
+    // teacher's desk (right of the board): drawers, apple, books, pen cup, desk lamp
+    const tdx = bt.r + 10, tdy = floorY + 10;
+    if (tdx + 60 < W - 46) { // only when it doesn't crowd the bookshelf
+      box(tdx, tdy - 8, 60, 8, '#9a5f30'); box(tdx + 2, tdy, 56, 16, '#7a4a24'); box(tdx + 36, tdy + 3, 18, 5, '#8a5a2e'); box(tdx + 36, tdy + 9, 18, 5, '#8a5a2e'); rect(tdx + 44, tdy + 5, 3, 1, '#e9c46a'); rect(tdx + 44, tdy + 11, 3, 1, '#e9c46a');
+      disc(tdx + 8, tdy - 11, 3, '#e63946'); rect(tdx + 8, tdy - 15, 1, 2, '#5c4033'); rect(tdx + 9, tdy - 15, 2, 1, '#5aac5e');
+      box(tdx + 16, tdy - 12, 14, 4, '#3a86ff'); box(tdx + 17, tdy - 15, 12, 3, '#e9c46a'); box(tdx + 33, tdy - 14, 5, 6, '#59607a'); rect(tdx + 34, tdy - 17, 1, 3, '#e63946'); rect(tdx + 36, tdy - 16, 1, 2, '#2a5ab8');
+      rect(tdx + 50, tdy - 20, 1, 12, '#2b2d42'); box(tdx + 46, tdy - 24, 9, 5, '#2a9d5a'); cx.save(); cx.globalAlpha = .15; cx.fillStyle = '#fff2b0'; cx.beginPath(); cx.moveTo(tdx + 47, tdy - 19); cx.lineTo(tdx + 54, tdy - 19); cx.lineTo(tdx + 60, tdy - 8); cx.lineTo(tdx + 41, tdy - 8); cx.fill(); cx.restore();
+    }
+    // bookshelf with a spinning globe and a big potted plant, in the right corner (the cikgu stands on the left)
+    const bsx = W - 40, bsy = floorY + 2;
+    if (W > 200) {
+      box(bsx, bsy, 34, 34, '#7a4a24'); for (let s = 0; s < 3; s++) { rect(bsx + 2, bsy + 3 + s * 11, 30, 9, '#4a2e18'); for (let b = 0; b < 7; b++) { const hgt = 6 + hsh(s, b) * 3; rect(bsx + 3 + b * 4, bsy + 12 + s * 11 - hgt, 3, hgt, ['#e63946', '#3a86ff', '#ffd23f', '#2a9d5a', '#c49cff', '#ff9f1c', '#f4f4f0'][(b + s * 2) % 7]); } }
+      const gx = bsx + 17, gy = bsy - 7; rect(gx - 1, gy + 5, 3, 3, '#c9a040'); disc(gx, gy, 6, '#3a86ff'); for (let k = 0; k < 3; k++) { const lx = ((t * 6 + k * 5) % 12) - 6; if (Math.abs(lx) < 6) rect(gx + lx, gy - 4 + k * 3, 3, 2, '#4f9a52'); } rect(gx - 2, gy - 4, 2, 1, 'rgba(255,255,255,.6)');
+    }
+    const px0 = W - 22, py0 = floorY + 52;
+    if (W > 200 && py0 + 12 < H) {
+      box(px0 - 8, py0, 16, 12, '#c0583a'); rect(px0 - 9, py0, 18, 2, '#d9714f');
+      for (let k = 0; k < 7; k++) { const a = -2.6 + k * .55 + Math.sin(t * 1.4 + k) * .08, len = 14 + (k % 3) * 4; for (let i = 0; i < len; i++) rect(px0 + Math.cos(a) * i, py0 - 2 + Math.sin(a) * i, i > len * .4 ? 3 : 1, i > len * .4 ? 2 : 1, i > len * .4 ? (k % 2 ? '#3f8a46' : '#4f9a52') : '#3f7a2e'); }
+    }
+    // sleeping cat on the rug's corner: breathing body, flicking tail, floating z's
+    if (L.desks.length && !calmCat) {
+      const d = L.desks[L.desks.length - 1], z = L.z, cxp = Math.min(W - 26, d.x + 60 * z), cyp = d.y + 26 * z, br = Math.sin(t * 2) * .6;
+      cx.fillStyle = 'rgba(40,20,8,.25)'; cx.fillRect(Math.round(cxp - 11), Math.round(cyp + 4), 22, 2);
+      for (let dy = -4; dy <= 4; dy++) { const w = Math.round(Math.sqrt(16 - dy * dy * .9) * 2.6 + br); rect(cxp - w, cyp + dy * .8, w * 2, 1, dy % 2 ? '#f0a050' : '#e08a3a'); }
+      disc(cxp - 9, cyp - 2, 4, '#f0a050'); rect(cxp - 12, cyp - 6, 2, 2, '#e08a3a'); rect(cxp - 7, cyp - 6, 2, 2, '#e08a3a'); rect(cxp - 11, cyp - 2, 2, 1, '#5a3a1e'); rect(cxp - 8, cyp - 2, 2, 1, '#5a3a1e');
+      const ta = Math.sin(t * 1.7) * .5; for (let i = 0; i < 8; i++) rect(cxp + 9 + Math.cos(ta + i * .15) * i, cyp + 1 - Math.sin(ta + i * .15) * i * .5, 2, 2, '#e08a3a');
+      for (let k = 0; k < 2; k++) { const ph = (t * .4 + k * .5) % 1; text('z', cxp - 6 + ph * 8, cyp - 10 - ph * 14, `rgba(255,255,255,${1 - ph})`, 6 + k); }
+    }
+  }
+  const calmCat = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function desk(x, y, z) { // wooden school desk with a pencil groove, drawer front and metal legs
     const r = (a, b, w, h, c) => rect(x + a * z, y + b * z, w * z, h * z, c);
-    r(-22, 5, 3, 17, '#8d99ae'); r(19, 5, 3, 17, '#8d99ae');
-    r(-24, 0, 48, 5, '#c8945a'); r(-24, 0, 48, 1, '#e3b27c'); r(-22, 5, 44, 8, '#9c6b38'); r(-22, 12, 44, 1, '#7a5228');
+    r(-22, 6, 2, 17, '#6a7080'); r(20, 6, 2, 17, '#6a7080'); r(-22, 6, 2, 1, '#9aa2b0'); r(20, 6, 2, 1, '#9aa2b0');
+    r(-25, 0, 50, 6, '#d39a5c'); r(-25, 0, 50, 1, '#f0c48a'); r(-25, 5, 50, 1, '#a8703f'); r(-18, 2, 14, 1, '#b57e46');
+    r(-23, 6, 46, 8, '#a8703f'); r(-23, 13, 46, 1, '#7a4e2a'); r(-6, 8, 12, 3, '#8a5a32'); r(-2, 9, 4, 1, '#e9c46a');
+    r(10, -2, 8, 2, '#f4f1e8'); r(10, -2, 8, 1, '#ffffff'); r(12, -3, 1, 1, '#2a5ab8');
   }
 
   function rotan(hx, hy, ang, len = 30, th = 2) {
