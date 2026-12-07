@@ -26,7 +26,7 @@ const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return memStore[k] ?? null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch { memStore[k] = v; } },
 };
-const newProfile = name => ({ name, xp: 0, best: 0, bestAlt: 0, daily: {}, q: {}, joined: today(), days: {} }); // days: date -> questions answered
+const newProfile = name => ({ name, xp: 0, best: 0, bestAlt: 0, daily: {}, q: {}, joined: today(), days: {}, notes: [] }); // days: date -> questions answered · notes: saved tutor notes
 const fresh = () => ({ v: VER, lang: 'en', sub: 'kimia', diff: 'easy', cur: 'p1', profiles: { p1: newProfile('Murid 1') }, pav: 0, mute: false, set: { ...DEFAULT_SET }, bag: {} });
 function migrate(d) {
   if (!d || typeof d !== 'object' || !d.profiles || typeof d.profiles !== 'object' || !Object.keys(d.profiles).length) throw new Error('bad save');
@@ -153,16 +153,18 @@ let tick = null, later = null, redraw = () => {};
 const stop = () => { Scene.home = false; clearInterval(tick); clearTimeout(later); tick = later = null; document.onkeydown = null; Scene.tension(0); Scene.custom = null; $('#ov').innerHTML = ''; leaveRoom(); };
 function top() {
   topbar.innerHTML = `<div class="langsw" role="group" aria-label="Language / Bahasa">${['en', 'ms'].map(l => `<button class="${S.lang === l ? 'on' : ''}" data-lang="${l}" aria-pressed="${S.lang === l}">${l === 'ms' ? 'BM' : 'EN'}</button>`).join('')}</div>
-    ${net || redraw === partySetup ? `<button class="ib icon" id="hm" aria-label="${L('Laman utama', 'Home')}" title="${L('Laman utama', 'Home')}">${pix(HOME)}</button>` : (() => { const onP = redraw === profile, onS = redraw === settings, hm = L('Laman utama', 'Home'); // the open page's icon becomes Home
-      return `<button class="ib icon" id="prof" aria-label="${onP ? hm : L('Profil', 'Profile')}" title="${onP ? hm : L('Profil', 'Profile')}">${pix(onP ? HOME : PERSON)}</button>
+    ${net || redraw === partySetup ? `<button class="ib icon" id="hm" aria-label="${L('Laman utama', 'Home')}" title="${L('Laman utama', 'Home')}">${pix(HOME)}</button>` : (() => { const onP = redraw === profile, onS = redraw === settings, onN = redraw === notebook, hm = L('Laman utama', 'Home'); // the open page's icon becomes Home
+      return `<button class="ib icon" id="nbt" aria-label="${onN ? hm : L('Buku Nota', 'Notebook')}" title="${onN ? hm : L('Buku Nota', 'Notebook')}">${pix(onN ? HOME : BOOK)}</button>
+    <button class="ib icon" id="prof" aria-label="${onP ? hm : L('Profil', 'Profile')}" title="${onP ? hm : L('Profil', 'Profile')}">${pix(onP ? HOME : PERSON)}</button>
     <button class="ib icon" id="gear" aria-label="${onS ? hm : L('Tetapan', 'Settings')}" title="${onS ? hm : L('Tetapan', 'Settings')}">${pix(onS ? HOME : GEAR)}</button>`; })()}`;
   topbar.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; S.langPicked = true; Scene.lang = S.lang; document.documentElement.lang = S.lang; save(); redraw(); });
   if (net || redraw === partySetup) $('#hm').onclick = home; // leaving a room through Home also disconnects (stop -> leaveRoom)
-  else { $('#prof').onclick = () => redraw === profile ? home() : profile(); $('#gear').onclick = () => redraw === settings ? home() : settings(); }
+  else { $('#nbt').onclick = () => redraw === notebook ? home() : notebook(); $('#prof').onclick = () => redraw === profile ? home() : profile(); $('#gear').onclick = () => redraw === settings ? home() : settings(); }
 }
 // Pixel icons as crisp SVG rects (no icon font, no emoji)
 const GEAR = ['....XXXX....', '....XXXX....', '.XX.XXXX.XX.', '.XXXXXXXXXX.', '..XXXXXXXX..', 'XXXXX..XXXXX', 'XXXXX..XXXXX', '..XXXXXXXX..', '.XXXXXXXXXX.', '.XX.XXXX.XX.', '....XXXX....', '....XXXX....'];
 const PERSON = ['....XXXX....', '...XXXXXX...', '...XXXXXX...', '...XXXXXX...', '....XXXX....', '............', '..XXXXXXXX..', '.XXXXXXXXXX.', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX'];
+const BOOK = ['............', '.XXXX..XXXX.', 'X....XX....X', 'X.XX.XX.XX.X', 'X....XX....X', 'X.XX.XX.XX.X', 'X....XX....X', 'X.XX.XX.XX.X', 'X....XX....X', '.XXXXXXXXXX.', '.....XX.....', '............'];
 const HOME = ['.....XX.....', '....XXXX....', '...XXXXXX...', '..XXXXXXXX..', '.XXXXXXXXXX.', 'XXXXXXXXXXXX', '.XXXXXXXXXX.', '.XXXX..XXXX.', '.XXXX..XXXX.', '.XXXX..XXXX.', '.XXXX..XXXX.', '.XXXXXXXXXX.'];
 const CROSS = ['XX........XX', 'XXX......XXX', '.XXX....XXX.', '..XXX..XXX..', '...XXXXXX...', '....XXXX....', '....XXXX....', '...XXXXXX...', '..XXX..XXX..', '.XXX....XXX.', 'XXX......XXX', 'XX........XX'];
 const CHECK = ['............', '..........XX', '.........XXX', '........XXX.', '.......XXX..', 'XX....XXX...', 'XXX..XXX....', '.XXXXXX.....', '..XXXX......', '...XX.......', '............', '............'];
@@ -314,8 +316,9 @@ const vehImg = m => Scene.VEH[Scene.tierAt(m)].img.toDataURL();
 
 // ---------- After-match tutor: ilmu explains each missed question ----------
 // One request per language per summary; the answer is cached so redraws (e.g. BM/EN toggle) don't re-ask.
+const ASK_MAX = 5; // ponytail: follow-ups per question per summary, a cost cap; raise if students hit it
 function tutor(missed) {
-  const cache = {};
+  const cache = {}, got = {}, chats = {}, busy = {}; // got: id -> note shown; chats: index -> [{role, content, local?}]
   const fallback = r => { // the explanation we already have, used offline or if ilmu skips one
     const v = side(r.q);
     return r.q.type === 'mcq' ? (v.explain || '') : ''; // term/fill: the card already shows the question and answer
@@ -328,8 +331,58 @@ function tutor(missed) {
   // Links are built from ilmu's search phrase, never from URLs it writes, so they cannot be made up.
   const links = q => `<span class="tlinks"><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}" target="_blank" rel="noopener">▶ YouTube</a><a href="https://www.google.com/search?q=${encodeURIComponent(q + ' nota SPM')}" target="_blank" rel="noopener">${L('Nota', 'Notes')} ↗</a></span>`;
   const fmt = e => `${e.topic ? `<span class="ttopic">${esc(e.topic)}</span>` : ''}${esc(e.explanation)}${e.mistake ? `<br><span class="dim">${L('Silap', 'Mistake')}:</span> ${esc(e.mistake)}` : ''}${e.tip ? `<br><span class="tip">TIP</span> ${esc(e.tip)}` : ''}${e.search ? links(e.search) : ''}`;
+  // ---- Save to the notebook (profile) ----
+  const saved = id => P().notes.some(n => n.id === id);
+  function note(r) {
+    const v = side(r.q), e = got[r.q.id] || {};
+    return { id: r.q.id, subject: r.q.subject, topic: e.topic || '', question: r.prompt ?? v.prompt, answer: r.correct ?? v.answer, given: r.given || '',
+      explanation: e.explanation || fallback(r), mistake: e.mistake || '', tip: e.tip || '', at: today() };
+  }
+  function keep(ks) {
+    const p = P(), add = ks.filter(k => !saved(missed[k].q.id)).map(k => note(missed[k]));
+    p.notes = [...add, ...p.notes].slice(0, 200); save(); Sound.click(); // ponytail: 200 notes is plenty of localStorage
+    toast(`✓ ${add.length} ${L('nota disimpan ke Buku Nota', add.length === 1 ? 'note saved to your Notebook' : 'notes saved to your Notebook')}`);
+    ks.forEach(k => { const b = $(`[data-save="${k}"]`); if (b) { b.disabled = true; b.textContent = '✓ ' + L('Disimpan', 'Saved'); } });
+    if (missed.every(r => saved(r.q.id)) && $('#saveall')) $('#saveall').remove();
+  }
+  // ---- 'Tanya lagi': follow-up chat about one question ----
+  const chatHtml = k => {
+    const c = chats[k]; if (!c) return '';
+    const asked = c.filter(m => m.role === 'user').length;
+    const sug = [L('Terangkan dengan lebih mudah', 'Explain it more simply'), L('Beri satu contoh', 'Give me an example'), ...(missed[k].given ? [L('Kenapa jawapan saya salah?', 'Why is my answer wrong?')] : [])];
+    return `${c.map(m => `<p class="${m.role === 'user' ? 'me' : 'ai'}${m.local ? ' off' : ''}">${esc(m.content)}</p>`).join('')}${busy[k] ? `<p class="ai typing" data-draft></p>` : ''}
+      ${!asked ? `<div class="sug">${sug.map(t => `<button type="button" class="chip" data-sug="${k}">${esc(t)}</button>`).join('')}</div>` : ''}
+      ${asked >= ASK_MAX ? `<p class="dim">${L('Had soalan susulan dicapai.', 'Follow-up limit reached.')}</p>` : `<form class="tq-f" data-askf="${k}"><input maxlength="300" autocomplete="off" placeholder="${L('Contoh: kenapa bukan jawapan saya?', 'e.g. why not my answer?')}" aria-label="${L('Soalan susulan', 'Follow-up question')}" ${busy[k] ? 'disabled' : ''}><button class="btn small" ${busy[k] ? 'disabled' : ''}>${L('Tanya', 'Ask')}</button></form>`}`;
+  };
+  const drawChat = (k, focus) => { const el = $(`[data-chat="${k}"]`); if (!el) return; el.hidden = false; el.innerHTML = chatHtml(k); if (focus) el.querySelector('input')?.focus(); };
+  async function ask(k, text) {
+    const r = missed[k], lang = S.lang;
+    chats[k].push({ role: 'user', content: text }); busy[k] = true; drawChat(k);
+    const draft = () => $(`[data-chat="${k}"] [data-draft]`);
+    const out = await Ilmu.ask({ lang, item: item(r), note: got[r.q.id]?.explanation || fallback(r), history: chats[k].filter(m => !m.local),
+      onText: t => { const el = draft(); if (el) el.textContent = t.trimStart(); } }).catch(error => ({ error }));
+    busy[k] = false;
+    if (out.reply) chats[k].push({ role: 'assistant', content: out.reply });
+    else { if (out.error) console.warn('[ilmu] ask failed', out.error);
+      chats[k].push({ role: 'assistant', local: true, content: out.offline ? L('Ilmu belum disambung.', 'ilmu is not connected yet.') : L('Ilmu tidak dapat dihubungi. Cuba lagi.', 'Could not reach ilmu. Try again.') }); }
+    drawChat(k, true);
+  }
+  function wire(box) {
+    box.onclick = e => {
+      const s = e.target.closest('[data-save]'), a = e.target.closest('[data-ask]');
+      if (s) keep([+s.dataset.save]);
+      if (a) { const k = +a.dataset.ask; chats[k] ||= []; drawChat(k, true); }
+      const g = e.target.closest('[data-sug]'); if (g && !busy[+g.dataset.sug]) ask(+g.dataset.sug, g.textContent);
+    };
+    box.onsubmit = e => {
+      const f = e.target.closest('[data-askf]'); if (!f) return; e.preventDefault();
+      const k = +f.dataset.askf, v = f.querySelector('input').value.trim(); if (v && !busy[k]) ask(k, v);
+    };
+    if ($('#saveall')) $('#saveall').onclick = () => keep(missed.map((_, k) => k));
+  }
   async function fill() {
     if (!missed.length) return;
+    wire($('#tutor'));
     const lang = S.lang;
     cache[lang] ??= Ilmu.explain({ lang, items: missed.map(item) }).catch(error => ({ error }));
     const out = await cache[lang], box = $('#tutor');
@@ -342,16 +395,18 @@ function tutor(missed) {
       return;
     }
     const by = Object.fromEntries((out.explanations || []).map(e => [e.id, e]));
-    box.querySelectorAll('[data-tx]').forEach((el, k) => { const e = by[missed[k].q.id]; el.innerHTML = e ? fmt(e) : esc(fallback(missed[k])); el.className = el.innerHTML ? 'tx' : 'tx none'; });
+    box.querySelectorAll('[data-tx]').forEach((el, k) => { const e = by[missed[k].q.id]; if (e) got[missed[k].q.id] = e; el.innerHTML = e ? fmt(e) : esc(fallback(missed[k])); el.className = el.innerHTML ? 'tx' : 'tx none'; });
     $('#tutornote').textContent = out.offline ? L('Ilmu belum disambung: nota asas daripada bank soalan.', 'ilmu is not connected yet: basic notes from the question bank.') : '';
   }
   return {
-    html: () => `<div class="label">${L('BELAJAR DARI KESILAPAN', 'LEARN FROM YOUR MISTAKES')} · ILMU</div>
-      ${missed.length ? `<ul class="list tutor" id="tutor">${missed.map(r => { const v = side(r.q); return `<li>
+    html: () => `<div class="tlab"><div class="label">${L('BELAJAR DARI KESILAPAN', 'LEARN FROM YOUR MISTAKES')} · ILMU</div>${missed.length && !missed.every(r => saved(r.q.id)) ? `<button class="btn ghost small" id="saveall">☆ ${L('Simpan semua nota', 'Save all notes')}</button>` : ''}</div>
+      ${missed.length ? `<ul class="list tutor" id="tutor">${missed.map((r, k) => { const v = side(r.q); return `<li>
         <div class="tsrc">${esc(r.q.source.kind === 'seed' ? side(r.q.source.label) : `${r.q.source.year} · ${r.q.source.school || r.q.source.state || 'SPM'}`)}</div>
         <p class="tq">${esc(r.prompt ?? v.prompt)}</p>
         <p class="ta">${r.given ? `<span class="chip bad">✗ ${esc(r.given)}</span>` : `<span class="chip none">${L('Tiada jawapan', 'No answer')}</span>`}<span class="chip ok">✓ ${esc(r.correct ?? v.answer)}</span></p>
-        <p class="tx wait" data-tx>${L('Ilmu sedang menulis…', 'ilmu is writing…')}</p></li>`; }).join('')}</ul><p class="dim" id="tutornote" aria-live="polite"></p>`
+        <p class="tx wait" data-tx>${L('Ilmu sedang menulis…', 'ilmu is writing…')}</p>
+        <div class="tact">${saved(r.q.id) ? `<button class="btn ghost small" disabled>✓ ${L('Disimpan', 'Saved')}</button>` : `<button class="btn ghost small" data-save="${k}">☆ ${L('Simpan nota', 'Save note')}</button>`}<button class="btn ghost small" data-ask="${k}">? ${L('Tanya lagi', 'Ask ilmu')}</button></div>
+        <div class="tchat" data-chat="${k}" ${chats[k] ? '' : 'hidden'}>${chatHtml(k)}</div></li>`; }).join('')}</ul><p class="dim" id="tutornote" aria-live="polite"></p>`
       : `<ul class="list"><li>${L('Semua betul. Hebat!', 'All correct. Great work!')}</li></ul>`}`,
     fill,
   };
@@ -797,6 +852,7 @@ function profile(editing = false) {
         ? `<form id="rn" class="rn"><input id="rni" maxlength="14" value="${esc(p.name)}" aria-label="${L('Nama', 'Name')}"><button class="btn small">${L('Simpan', 'Save')}</button><button type="button" class="btn ghost small" id="rnc">${L('Batal', 'Cancel')}</button></form>`
         : `<div class="nm"><h2>${esc(p.name)}</h2><button class="btn ghost small" id="rne" aria-label="${L('Tukar nama', 'Edit name')}">✎ ${L('Tukar', 'Edit')}</button></div>`}
         <p class="dim">${rank(p.xp)} · ${L('Sejak', 'Joined')} ${since}</p>
+        <button class="btn ghost small" id="nbk">${L('Buku Nota', 'Notebook')} (${p.notes.length})</button>
         <div class="xpb"><span class="bar"><i style="width:${toNext}%"></i></span><small>${nx ? `${p.xp} / ${nx[0]} XP · ${L('seterusnya', 'next')}: ${L(nx[1], nx[2])}` : `${p.xp} XP · ${L('pangkat tertinggi', 'top rank')}`}</small></div></div></div>
     <div class="ptiles">
       ${tile(FLAME, '#ff9f1c', L('Rentetan hari', 'Day streak'), `${st.cur} ${L('hari', st.cur === 1 ? 'day' : 'days')}`, `${L('Terbaik', 'Best')} ${st.best}`)}
@@ -814,6 +870,44 @@ function profile(editing = false) {
       p.name = v; save(); Sound.click(); profile(); toast(`✓ ${L('Nama disimpan', 'Name saved')}: ${v}`); };
     $('#rnc').onclick = () => profile(); }
   else $('#rne').onclick = () => profile(true);
+  $('#nbk').onclick = () => notebook();
+}
+
+// ---------- Notebook: tutor notes the player saved, and an ilmu revision sheet made from them ----------
+// The last sheet is kept on the profile, so it survives a reload.
+function notebook() {
+  stop(); redraw = notebook; top(); sky('short');
+  const p = P(), notes = p.notes, sh = p.sheet;
+  const subj = id => SUB[id] ? subName(SUB[id]) : id;
+  const groups = {}; for (const n of notes) (groups[n.subject] ||= []).push(n);
+  const sheetHtml = s => `${s.title ? `<h3>${esc(s.title)}</h3>` : ''}${s.sections.map((x, k) => `<div class="shs"><b><span class="shn">${k + 1}</span>${esc(x.topic)}</b><ul>${x.points.map(pt => `<li>${esc(pt)}</li>`).join('')}</ul>${x.tip ? `<p class="shtip"><span>TIP</span> ${esc(x.tip)}</p>` : ''}</div>`).join('')}`;
+  app.innerHTML = `<div class="profwrap"><section class="panel"><div class="ph"><span>${L('BUKU NOTA', 'NOTEBOOK')}</span><span>${notes.length} ${L('nota', notes.length === 1 ? 'note' : 'notes')}</span></div><div class="pb">
+    <div class="row"><button class="btn ghost small" id="back">← ${L('Profil', 'Profile')}</button>${notes.length ? `<button class="btn small" id="mk">${sh ? L('Buat semula helaian', 'Remake sheet') : L('Buat helaian ulang kaji', 'Make revision sheet')} · ILMU</button>` : ''}</div>
+    <div id="sheetbox">${sh ? `<div class="label">${L('HELAIAN ULANG KAJI', 'REVISION SHEET')} · ${esc(sh.at)}${sh.n !== notes.length ? ` · <span class="dim">${L('nota telah berubah', 'notes changed since')}</span>` : ''}</div>
+      <div class="sheetout" id="sheet">${sheetHtml(sh)}</div><button class="btn ghost small" id="pr">${L('Cetak', 'Print')}</button>` : ''}</div>
+    ${notes.length ? Object.entries(groups).map(([sb, list]) => `<div class="label">${esc(subj(sb))}</div><ul class="list tutor">${list.map(n => `<li>
+      <div class="tsrc">${n.topic ? esc(n.topic) + ' · ' : ''}${esc(n.at)}</div><p class="tq">${esc(n.question)}</p>
+      <p class="ta">${n.given ? `<span class="chip bad">✗ ${esc(n.given)}</span>` : ''}<span class="chip ok">✓ ${esc(n.answer)}</span></p>
+      ${n.explanation ? `<p class="tx">${esc(n.explanation)}${n.mistake ? `<br><span class="dim">${L('Silap', 'Mistake')}:</span> ${esc(n.mistake)}` : ''}${n.tip ? `<br><span class="tip">TIP</span> ${esc(n.tip)}` : ''}</p>` : ''}
+      <div class="tact"><button class="btn ghost small" data-del="${esc(n.id)}">✕ ${L('Buang', 'Remove')}</button></div></li>`).join('')}</ul>`).join('')
+    : `<ul class="list"><li>${L('Belum ada nota. Selepas pusingan, tekan "Simpan nota" pada soalan yang salah.', 'No notes yet. After a round, press "Save note" on a question you missed.')}</li></ul>`}
+    </div></section></div>`;
+  $('#back').onclick = () => profile();
+  app.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { p.notes = p.notes.filter(n => n.id !== b.dataset.del); save(); notebook(); });
+  if ($('#pr')) $('#pr').onclick = () => { // print just the sheet, in a plain page
+    const w = open('', '_blank'); if (!w) return;
+    w.document.write(`<!DOCTYPE html><title>${esc(sh.title || 'MauStudy')}</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:720px;margin:24px auto;padding:0 16px}h3{margin:0 0 12px}.shs{margin:0 0 14px;break-inside:avoid}.shs b{display:block;border-bottom:2px solid #222}.shn{margin-right:8px}ul{margin:6px 0;padding-left:20px}.shtip span{font-weight:700;background:#ffd23f;padding:0 4px}</style>${sheetHtml(sh)}`);
+    w.document.close(); w.focus(); w.print();
+  };
+  if ($('#mk')) $('#mk').onclick = async e => {
+    const b = e.target, lang = S.lang; b.disabled = true; b.textContent = L('Ilmu sedang menulis…', 'ilmu is writing…');
+    $('#sheetbox').innerHTML = `<div class="label">${L('HELAIAN ULANG KAJI', 'REVISION SHEET')} · ILMU</div><div class="sheetout typing" id="sheet"><p class="dim">${L('Ilmu sedang membaca nota anda…', 'ilmu is reading your notes…')}</p></div>`;
+    const out = await Ilmu.sheet({ lang, notes: notes.slice(0, 30).map(n => ({ subject: n.subject, topic: n.topic, question: n.question, answer: n.answer, explanation: n.explanation, tip: n.tip })),
+      onSheet: part => { const el = $('#sheet'); if (el && (part.title || part.sections.length)) el.innerHTML = sheetHtml(part); } }).catch(error => ({ error }));
+    if (redraw !== notebook) return; // player moved on
+    if (out.error || !out.sections?.length) { console.warn('[ilmu] sheet failed', out.error); notebook(); toast(L('Ilmu tidak dapat dihubungi. Cuba lagi.', 'Could not reach ilmu. Try again.')); return; }
+    p.sheet = { title: out.title || '', sections: out.sections, at: today(), n: notes.length, offline: !!out.offline }; save(); notebook();
+  };
 }
 // Short confirmation that slides up from the bottom and fades away.
 function toast(msg) {

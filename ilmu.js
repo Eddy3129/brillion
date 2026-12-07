@@ -2,13 +2,15 @@
 //
 //   Sources (past-year papers)  ->  Ilmu.retrieve()  ->  Ilmu.generate()  ->  Questions.normalise()  ->  game
 //   missed questions after a match  ->  Ilmu.explain()  ->  tutor notes on the summary screen
+//   one missed question + follow-up  ->  Ilmu.ask()      ->  'Tanya lagi' chat under that note
+//   notes the player saved           ->  Ilmu.sheet()    ->  revision sheet in the notebook
 //
 // Until the real API is connected, every call falls back to a local adapter that turns the seed bank
 // (data.js) into the same JSON the LLM will return, so the whole pipeline runs today.
 //
 // Connect it by defining window.ILMU_CONFIG before this script loads:
 //   <script>window.ILMU_CONFIG = { endpoint: 'https://…/v1', tutor: 'https://…/ilmu' }</script>
-// `endpoint` serves /retrieve and /generate; `tutor` serves /explain alone (server/src/tutor.js), so the
+// `endpoint` serves /retrieve and /generate; `tutor` serves /explain, /ask and /sheet (server/src/tutor.js), so the
 // tutor can go live before the question pipeline does.
 // The browser must never hold the API key: point both at a proxy that adds it.
 // Add ?ilmu=mock to the URL to tag seed questions with placeholder papers (to preview the audit trail).
@@ -66,6 +68,36 @@
       if (!r.ok) throw new Error(`ilmu ${path}: HTTP ${r.status}`);
       return await r.json();
     } finally { clearTimeout(t); }
+  }
+
+  // Read a plain-text stream, calling onText with everything so far. The timeout is per chunk, so a long
+  // answer that keeps arriving is never cut off, but a stalled one is.
+  async function stream(path, body, base, onText = () => {}) {
+    const ctl = new AbortController(); let t;
+    const idle = () => { clearTimeout(t); t = setTimeout(() => ctl.abort(), config.timeoutMs); };
+    idle();
+    try {
+      const r = await fetch(base.replace(/\/$/, '') + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal });
+      if (!r.ok) throw new Error(`ilmu ${path}: HTTP ${r.status}`);
+      const rd = r.body.getReader(), dec = new TextDecoder(); let text = '';
+      for (;;) { idle(); const { done, value } = await rd.read(); if (done) break; text += dec.decode(value, { stream: true }); onText(text); }
+      return text;
+    } finally { clearTimeout(t); }
+  }
+
+  // Revision sheet lines -> { title, sections }. Safe on a half-written stream; unknown lines are skipped.
+  //   # title   ## topic   - point   TIP: memory aid
+  function parseSheet(text) {
+    const out = { title: '', sections: [] }; let cur = null, m;
+    for (const raw of String(text).split('\n')) {
+      const l = raw.replace(/\*\*/g, '').trim();
+      if ((m = l.match(/^#\s+(.+)/))) out.title = m[1].slice(0, 80);
+      else if ((m = l.match(/^##+\s*(.+)/))) { if (out.sections.length < 12) out.sections.push(cur = { topic: m[1].slice(0, 60), points: [] }); else cur = null; }
+      else if (!cur) continue;
+      else if ((m = l.match(/^tip\s*:\s*(.+)/i))) cur.tip = m[1].slice(0, 160);
+      else if ((m = l.match(/^[-*•]\s*(.+)/)) && cur.points.length < 5) cur.points.push(m[1].slice(0, 240));
+    }
+    return out;
   }
 
   // ---------- Local adapter: seed bank -> passages -> LLM-shaped JSON ----------
@@ -128,6 +160,25 @@
       if (base) return post('/explain', { lang, items, schema: EXPLAIN_SCHEMA }, base);
       return { offline: true, explanations: items.map(it => ({ id: it.id, explanation: it.fallback })) };
     },
+
+    // Follow-up chat on one missed question. history: [{role:'user'|'assistant', content}], last turn the user's.
+    // Streams: onText(textSoFar) on every chunk. Resolves to { reply } or { offline: true } with no tutor.
+    async ask({ lang, item, note, history, onText }) {
+      const base = config.tutor || config.endpoint;
+      if (!base) return { offline: true };
+      return { reply: (await stream('/ask', { lang, item, note, history }, base, onText)).trim() };
+    },
+
+    // One revision sheet from saved notes, streamed: onSheet(partialSheet) as topics arrive.
+    // Resolves to { title, sections: [{ topic, points, tip? }] }; offline it groups the notes as they are.
+    async sheet({ lang, notes, onSheet = () => {} }) {
+      const base = config.tutor || config.endpoint;
+      if (base) { const s = parseSheet(await stream('/sheet', { lang, notes }, base, t => onSheet(parseSheet(t)))); s.sections = s.sections.filter(x => x.points.length); return s; }
+      const by = {};
+      for (const n of notes) (by[n.topic || n.subject] ||= []).push(n.explanation || `${n.question} → ${n.answer}`);
+      return { offline: true, title: '', sections: Object.entries(by).map(([topic, points]) => ({ topic, points: points.slice(0, 5) })) };
+    },
+    parseSheet,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Ilmu;

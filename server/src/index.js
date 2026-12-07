@@ -1,7 +1,8 @@
 // Cloudflare Worker: wss://<worker>/parties/room/<CODE> -> one Durable Object per room code.
 import { routePartykitRequest, Server } from 'partyserver';
 import { Game } from './room.js';
-import { explain } from './tutor.js';
+import { explain, ask, sheet } from './tutor.js';
+const ROUTES = { '/ilmu/explain': explain, '/ilmu/ask': ask, '/ilmu/sheet': sheet };
 
 // ponytail: no hibernation, the game lives in memory while anyone is connected.
 // Ceiling: a room is billed for wall time while sockets are open (~170 games/day on the free plan).
@@ -24,13 +25,14 @@ export class Room extends Server {
 export default {
   async fetch(req, env) {
     const origins = env.ORIGINS.split(',');
-    if (new URL(req.url).pathname === '/ilmu/explain') {
+    const route = ROUTES[new URL(req.url).pathname];
+    if (route) {
       const origin = req.headers.get('Origin');
       if (!origins.includes(origin)) return new Response('Forbidden origin', { status: 403 });
       const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', Vary: 'Origin' };
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
       if (req.method !== 'POST') return new Response('POST only', { status: 405, headers: cors });
-      return explain(req, env, cors);
+      return route(req, env, cors);
     }
     return (await routePartykitRequest(req, env, {
       onBeforeConnect: r => {
