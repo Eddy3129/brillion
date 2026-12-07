@@ -259,6 +259,18 @@ const Scene = (() => {
     glow(x - 1, y, r * .45 + 2, '#4f8aff', .25); ball(x - 1, y, r * .38, '#3a6cff', '#141c5a');
     rect(x - 2, y - 1, 1, 1, '#a8c4ff'); rect(x + 1, y + 1, 1, 1, '#a8c4ff');
   }
+  function rays(hy, sc, c, a, sway) { // soft diagonal light shafts from above
+    const g = cx.globalAlpha; cx.globalAlpha = g * a; cx.fillStyle = c;
+    for (let k = 0; k < 4; k++) { const x0 = wrapX(k * 150 - sc * .02 + (sway ? Math.sin(t * .5 + k) * 12 : 0), 70); cx.beginPath(); cx.moveTo(x0, 0); cx.lineTo(x0 + 16, 0); cx.lineTo(x0 + 66, hy); cx.lineTo(x0 + 38, hy); cx.fill(); }
+    cx.globalAlpha = g;
+  }
+  function rbc(x, y, r, rot, c) { // red blood cell tumbling: squashes edge-on, shows its dimple face-on
+    const sq = Math.max(.3, Math.abs(Math.cos(rot)));
+    for (let dy = -r - 1; dy <= r + 1; dy++) { const R = r + 1, w = Math.sqrt(Math.max(0, R * R - dy * dy)) * sq; if (w > 0) rect(x - w, y + dy, w * 2, 1, dark(c, .55)); }
+    for (let dy = -r; dy <= r; dy++) { const w = Math.sqrt(Math.max(0, r * r - dy * dy)) * sq; rect(x - w, y + dy, w * 2, 1, dy < -r * .4 ? lite(c, .3) : c); }
+    if (sq > .6) disc(x, y + 1, Math.max(1, Math.round(r * .4)), dark(c, .25));
+  }
+  const heartBeat = () => { const ph = (t * 70) % 110 / 110; return Math.max(0, 1 - Math.abs(ph - .4) * 10); }; // 0..1 pulse, ~38 bpm on screen
   // A lit block: highlight on the left edge and top, shadow on the right edge (light from the upper left).
   function blk(x, y, w, h, c) { rect(x, y, w, h, c); rect(x, y, Math.max(1, w * .18), h, lite(c, .35)); rect(x + w - Math.max(1, w * .22), y, Math.max(1, w * .22), h, dark(c, .3)); rect(x, y, w, 1, lite(c, .55)); }
   const ridgeFill = (hy, sc, f, amp, off, col, a = .011, top) => { for (let x = 0; x < W; x++) { const y = hy - off - ridge(x + sc * f, a, a * 2.4, a * 5.6) * amp; rect(x, y, 1, hy - y, col); if (top) rect(x, y, 1, 1, top); } };
@@ -424,72 +436,123 @@ const Scene = (() => {
               rect(x + 9 + (front ? a : -a), y, 2, 1, '#6fd8ff'); rect(x + 9 + (front ? -a : a), y, 2, 1, '#ff7ae0'); } }
           else if (p.k < .8) { pill(x + 1, ry - 9, 17, 7, '#ff8a3a', '#5a2208'); for (let i = 3; i < 15; i += 3) rect(x + 1 + i, ry - 7 + (i % 2), 1, 3, '#ffd08a'); } // mitochondrion with cristae
         } },
-      { at: 2000, ms: 'Hutan Hujan Tropika', en: 'Tropical Rainforest', top: '#78c0d6', bot: '#dff2c8',
+      { at: 2000, ms: 'Hutan Hujan Tropika', en: 'Tropical Rainforest', top: '#7ec8c0', bot: '#fbe6b0',
+        // Misty golden-hour jungle: light rays, three canopy layers, the tualang (bee tree), hornbills.
         far(hy, sc) {
-          for (const [f, amp, off, col] of [[.06, 14, 40, '#6e9a74'], [.12, 12, 26, '#4f8058'], [.2, 10, 12, '#3a6a44']]) for (let x = 0; x < W; x += 2) { const wx = x + sc * f, y = hy - off - Math.abs(Math.sin(wx * .045)) * amp - Math.abs(Math.sin(wx * .11 + 1)) * amp * .5; rect(x, y, 2, hy - y, fogc(col, off / 90)); rect(x, y, 2, 1, fogc(lite(col, .3), off / 90)); }
-          for (let k = 0; k < 2; k++) { const bx = ((t * 18 + k * 230 - sc * .05) % (W + 60) + W + 60) % (W + 60) - 30, by = 24 + k * 18 + Math.sin(t * 2 + k) * 4, f = Math.sin(t * 8 + k) > 0; // hornbills
-            rect(bx, by, 10, 4, '#1b1b22'); rect(bx + 10, by, 5, 3, '#ffcc29'); rect(bx + 11, by - 1, 3, 1, '#e63946'); rect(bx + 2, by + (f ? -4 : 3), 7, f ? 4 : 2, '#1b1b22'); rect(bx - 3, by + 1, 3, 2, '#f4f4f0'); }
-        },
-        mid(hy, sc) { // tualang: buttress roots, pale trunk, broad crown
-          eachX(320, sc * .38, 120, x => { const tx = x + 50;
-            for (const s of [-1, 1]) for (let k = 0; k < 14; k++) rect(tx + s * (6 + k * .9), hy - 14 + k, 3, 14 - k, '#b8a68a');
-            blk(tx - 6, hy - 110, 12, 110, '#cdbb9a');
-            for (const [dx, dy, r, c] of [[-28, -112, 18, '#2f7a3e'], [28, -114, 18, '#2f7a3e'], [0, -124, 22, '#3a8a48'], [-14, -118, 14, '#4f9a52'], [16, -120, 12, '#5aac5e']]) disc(tx + dx, hy + dy, r, c);
-            for (let k = 0; k < 4; k++) line(tx - 20 + k * 12, hy - 104, tx - 21 + k * 12 + Math.sin(t + k) * 2, hy - 70 + k * 6, '#3f8a46');
-          });
-        },
-        props(ry, sc, p, x) {
-          if (p.k < .3) { for (let k = 0; k < 5; k++) { const a = k * 1.256 - 1.57; disc(x + 10 + Math.cos(a) * 6, ry - 4 + Math.sin(a) * 3, 4, '#b8282f'); } disc(x + 10, ry - 4, 3, '#4a1a1a'); for (const [dx, dy] of [[4, -6], [15, -5], [9, -1]]) rect(x + dx, ry + dy, 1, 1, '#ffd0d0'); } // rafflesia
-          else if (p.k < .6) { rect(x + 8, ry - 16, 1, 16, '#3f7a2e'); for (let k = 0; k < 8; k++) rect(x + 9, ry - 16 + k, 5, 1, '#5aa040'); for (let k = 0; k < 8; k++) rect(x + 3, ry - 12 + k, 5, 1, '#5aa040'); blk(x + 12, ry - 9, 5, 8, '#8aa84a'); rect(x + 12, ry - 10, 6, 2, '#b06a3a'); } // fern + pitcher plant
-          else { for (const s of [-1, 1]) for (let k = 0; k < 9; k++) rect(x + 10 + s * k, ry - 18 + k * k / 6, 1, 2, k % 2 ? '#2f8a4e' : '#3fae62'); rect(x + 9, ry - 18, 2, 18, '#5c4033'); }
-        } },
-      { at: 5000, ms: 'Paya Bakau', en: 'Mangrove Swamp', top: '#69b0d6', bot: '#f0e2b8',
-        far(hy, sc) {
-          rect(0, hy - 24, W, 24, fogc('#4f8fa8', .2)); for (let i = 0; i < 30; i++) { const x = ((i * 59 - sc * .15 + Math.sin(t + i) * 2) % W + W) % W; rect(x, hy - 22 + (i * 7) % 20, 3, 1, '#cfe9f2'); }
-          ridgeFill(hy - 22, sc, .08, 10, 0, fogc('#3f6e4a', .4), .02);
-          rect(0, hy - 4, W, 4, '#7a6a52'); dith(0, hy - 5, W, 2, '#6a5a44');
-        },
-        mid(hy, sc) { // mangroves standing on arched prop roots
-          eachX(260, sc * .38, 140, x => { for (let k = 0; k < 3; k++) { const tx = x + 20 + k * 45, base = hy - 2, top = base - 24 - k * 4;
-            for (let r = -3; r <= 3; r++) { const ex = tx + r * 6; for (let s = 0; s <= 10; s++) { const u = s / 10; rect(tx + (ex - tx) * u, top + 10 + (base - top - 10) * u - Math.sin(u * Math.PI) * 4, 2, 1, '#6a4a30'); } }
-            rect(tx - 1, top - 6, 3, 18, '#5a3e28');
-            for (const [dx, dy, r] of [[-10, -10, 10], [10, -10, 10], [0, -16, 12]]) disc(tx + dx, top + dy, r, k % 2 ? '#2f6e3a' : '#3a7a44');
-            for (let l = 0; l < 3; l++) rect(tx - 6 + l * 6, top - 2 + ((t * 30 + l * 7) % 18), 1, 3, '#7aa840'); } }); // falling propagules
-        },
-        props(ry, sc, p, x) {
-          if (p.k < .5) { const c = Math.sin(t * 3 + p.k * 8) > .6; blk(x + 6, ry - 5, 9, 5, '#c0583a'); rect(x + 15, ry - (c ? 9 : 7), 5, 4, '#e6503a'); rect(x + 7, ry - 7, 1, 2, '#1b1b22'); rect(x + 12, ry - 7, 1, 2, '#1b1b22'); for (let k = 0; k < 3; k++) rect(x + 5 + k * 4, ry - 1, 1, 1, '#8a3a28'); } // fiddler crab
-          else { const hop = Math.max(0, Math.sin(t * 2 + p.k * 6)) * 5; blk(x + 6, ry - 5 - hop, 12, 4, '#7a7a5a'); disc(x + 8, ry - 6 - hop, 2, '#9a9a72'); rect(x + 8, ry - 7 - hop, 1, 1, '#1b1b22'); rect(x + 14, ry - 7 - hop, 3, 2, '#5a6a8a'); } // mudskipper
-        } },
-      { at: 8000, ms: 'Terumbu Karang', en: 'Coral Reef', top: '#0f4f86', bot: '#4fb6cf', noSky: true,
-        far(hy, sc) { // underwater: light shafts, distant reef
-          cx.globalAlpha *= .18; for (let k = 0; k < 5; k++) { const x0 = ((k * 97 - sc * .03) % W + W) % W; cx.fillStyle = '#e8fbff'; cx.beginPath(); cx.moveTo(x0, 0); cx.lineTo(x0 + 14, 0); cx.lineTo(x0 + 40, hy); cx.lineTo(x0 + 22, hy); cx.fill(); } cx.globalAlpha /= .18;
-          ridgeFill(hy, sc, .1, 8, 10, fogc('#2a6a7a', .4), .03);
-          for (let k = 0; k < 14; k++) { const age = (t * .3 + k / 14) % 1, x = ((k * 53 - sc * .1) % W + W) % W; disc(x, hy - age * hy, 1, 'rgba(220,250,255,.7)'); } // bubbles
+          rays(hy, sc, '#fff6c8', .14);
+          for (const [f, off, col, fog, r0] of [[.05, 46, '#4f8a78', .55, 12], [.1, 30, '#3f7a5a', .35, 14], [.18, 14, '#2f6a44', .12, 16]]) {
+            const step = r0 * 1.5, s = sc * f, i0 = Math.floor(s / step) - 1;
+            for (let i = i0; i * step - s < W + step; i++) { const h = hs(i * 3 + off), x = Math.round(i * step - s), y = hy - off - Math.round(h * 10), r = r0 + Math.round(h * 5);
+              rect(x - r, y, r * 2, hy - y, fogc(col, fog)); disc(x, y, r, fogc(col, fog)); disc(x - 2, y - 2, r - 3, fogc(lite(col, .22), fog)); }
+          }
+          for (let k = 0; k < 2; k++) { const bx = wrapX(t * 18 + k * 230 - sc * .05, 30), by = 20 + k * 16 + Math.sin(t * 2 + k) * 4, up = Math.sin(t * 8 + k) > 0; // rhinoceros hornbills
+            rect(bx - 4, by + 1, 4, 2, '#f4f4f0'); rect(bx, by, 11, 4, '#1b1b22'); rect(bx + 3, by + 3, 6, 1, '#f4f4f0'); rect(bx + 11, by, 2, 3, '#1b1b22');
+            rect(bx + 13, by + 1, 5, 2, '#ffcc29'); rect(bx + 12, by - 2, 6, 2, '#ff8a1a'); rect(bx + 12, by, 1, 1, '#ffffff');
+            if (up) rect(bx + 2, by - 5, 8, 5, '#1b1b22'); else rect(bx + 2, by + 4, 8, 2, '#1b1b22'); }
         },
         mid(hy, sc) {
-          eachX(280, sc * .38, 150, x => {
-            for (const [bx, h, c] of [[10, 34, '#ff6b8a'], [60, 26, '#ffb347'], [100, 40, '#b07cff']]) { const b = hy - 2; rect(x + bx, b - h, 3, h, c); for (let k = 0; k < 4; k++) { const by = b - h + 6 + k * 7, s = k % 2 ? 1 : -1; for (let l = 0; l < 7; l++) rect(x + bx + s * l, by - l, 2, 2, lite(c, .1)); } } // branching coral
-            disc(x + 38, hy - 8, 10, '#e0a060'); for (let k = -8; k < 9; k += 3) rect(x + 30, hy - 8 + k * .6, 16, 1, '#c07a40'); // brain coral
-            for (let k = 0; k < 5; k++) { const fx = x + ((t * 25 + k * 13) % 160), fy = hy - 50 - k * 4 + Math.sin(t * 3 + k) * 2; rect(fx, fy, 5, 3, '#ffd23f'); rect(fx - 2, fy, 2, 3, '#ffb000'); rect(fx + 4, fy, 1, 1, '#1b1b22'); } // fish school
+          eachX(320, sc * .38, 130, x => { const tx = x + 60, top = hy - Math.max(30, Math.min(90, hy - 48)); // crown reaches ~40px above top: keep it in the sky
+            for (const s of [-1, 1]) for (let k = 0; k < 16; k++) { const w = Math.round((16 - k) * .9); rect(s < 0 ? tx - 6 - w : tx + 6, hy - 16 + k, w, 1, k < 2 ? '#efe0be' : '#b8a07a'); } // buttress roots
+            blk(tx - 6, top, 12, hy - top, '#dccca8'); for (let k = 0; k < 9; k++) rect(tx - 3 + (k % 3) * 3, top + 10 + k * 10, 1, 5, '#a8946e'); // pale bark
+            line(tx, top + 10, tx - 26, top - 4, '#c8b490', 2); line(tx, top + 12, tx + 28, top - 2, '#c8b490', 2);
+            for (const [dx, dy, r] of [[-44, 0, 9], [44, 2, 9], [-30, -10, 14], [30, -8, 14], [-12, -22, 16], [14, -24, 16], [0, -10, 15]]) ball(tx + dx, top + dy, r, '#3f9a4a', '#173f20'); // crown
+            for (const [bx, by] of [[-20, 0], [22, 2], [-9, 5]]) { disc(tx + bx, top + by + 4, 3, '#5a3a10'); disc(tx + bx, top + by + 4, 2, '#e0a030'); rect(tx + bx - 1, top + by + 3, 1, 1, '#ffe08a'); // honeycombs
+              for (let q = 0; q < 3; q++) rect(tx + bx + Math.sin(t * 9 + q * 2) * 5, top + by + 6 + Math.cos(t * 7 + q) * 3, 1, 1, '#1b1b22'); } // bees
+            for (let k = 0; k < 4; k++) { const lx = tx - 34 + k * 20; for (let q = 0; q < 26 + k * 6; q++) rect(lx + Math.sin(q * .2 + t + k) * 2, top + 4 + q, 1, 1, '#2f7a3a'); } // lianas
           });
         },
         props(ry, sc, p, x) {
-          if (p.k < .5) { for (let k = 0; k < 7; k++) { const a = (k - 3) * .25 + Math.sin(t * 2 + k) * .15; line(x + 10, ry - 2, x + 10 + Math.sin(a) * 10, ry - 2 - Math.cos(a) * 10, '#ff8fb0'); } const cf = Math.sin(t * 2 + p.k * 5) * 4; rect(x + 8 + cf, ry - 14, 6, 4, '#ff7a1a'); rect(x + 10 + cf, ry - 14, 1, 4, '#ffffff'); rect(x + 13 + cf, ry - 13, 1, 1, '#1b1b22'); } // anemone + clownfish
-          else for (let k = 0; k < 3; k++) for (let i = 0; i < 18; i++) rect(x + 4 + k * 6 + Math.round(Math.sin(i * .35 + t * 2 + k) * 2), ry - i, 2, 1, k % 2 ? '#3a9a5a' : '#2f7a46'); // kelp
+          if (p.k < .25) { for (let k = 0; k < 5; k++) { const a = k * 1.256 - 1.57; ball(x + 10 + Math.cos(a) * 6, ry - 5 + Math.sin(a) * 3, 4, '#c8303a', '#3a0810'); } // rafflesia
+            disc(x + 10, ry - 5, 3, '#3a0810'); disc(x + 10, ry - 5, 2, '#7a1a1a'); for (const [dx, dy] of [[4, -7], [15, -6], [8, -2], [13, -3]]) rect(x + dx, ry + dy, 1, 1, '#ffe0d8'); }
+          else if (p.k < .5) { line(x + 4, ry, x + 8, ry - 12, '#4f8a30'); for (let k = 0; k < 10; k++) { const w = Math.round(2 + Math.sin(k / 9 * 2.6) * 3); rect(x + 12 - w, ry - 12 + k, w * 2, 1, k < 2 ? '#c0402a' : k < 5 ? '#9ab84a' : '#7a9a3a'); } // pitcher plant
+            rect(x + 10, ry - 15, 6, 2, '#8a2a20'); rect(x + 9, ry - 11, 1, 6, '#c8e070'); }
+          else if (p.k < .72) { const fl = Math.abs(Math.sin(t * 9 + p.k * 20)), bx = x + 10, by = ry - 18 + Math.sin(t * 2 + p.k * 9) * 3, w = Math.max(1, Math.round(6 * fl)); // Rajah Brooke birdwing
+            for (const sd of [-1, 1]) { const ex = sd < 0 ? bx - w : bx + 1; rect(ex, by - 4, w, 3, '#1b1b22'); rect(sd < 0 ? bx - w + 1 : bx + 1, by - 1, Math.max(1, w - 2), 3, '#1b1b22'); // forewing, hindwing
+              if (w > 2) for (let q = 0; q < w - 1; q++) rect(sd < 0 ? bx - 1 - q : bx + 1 + q, by - 3 + (q & 1), 1, 1, '#3aff8a'); } // emerald band
+            rect(bx, by - 4, 1, 6, '#3a2a1a'); rect(bx - 1, by - 6, 1, 2, '#3a2a1a'); rect(bx + 1, by - 6, 1, 2, '#3a2a1a');
+            for (let k = 0; k < 8; k++) { rect(x + 4 + k, ry - k * .6, 1, 1, '#3f8a46'); rect(x + 16 - k, ry - k * .6, 1, 1, '#3f8a46'); } }
+          else { for (const s of [-1, 1]) for (let k = 0; k < 9; k++) rect(x + 10 + s * k, ry - 16 + k * k / 6, 1, 2, k % 2 ? '#2f8a4e' : '#4fbe72'); rect(x + 9, ry - 16, 2, 16, '#5c4033'); } // fern
         } },
-      { at: 10500, ms: 'Tubuh Manusia', en: 'Human Body', top: '#3a0c1c', bot: '#a8384a', noSky: true,
-        far(hy, sc) { // blood vessel walls, cells streaming past
-          rect(0, 6, W, 8, '#6a1a2a'); rect(0, hy - 14, W, 8, '#6a1a2a'); dith(0, 14, W, 2, '#8a2a3a');
-          for (let k = 0; k < 18; k++) { const x = ((k * 71 - t * 40 - sc * .2) % (W + 20) + W + 20) % (W + 20) - 10, y = 22 + (k * 23) % Math.max(20, hy - 44); disc(x, y, 4, '#d8303f'); disc(x, y, 1, '#9a1a28'); }
+      { at: 5000, ms: 'Paya Bakau', en: 'Mangrove Swamp', top: '#5a4a9a', bot: '#ffb07a', dusk: true,
+        // Sunset over still water: sun glitter, a perahu, back-lit mangroves full of fireflies (kelip-kelip).
+        far(hy, sc) {
+          const wy = hy - 26;
+          for (let x = 0; x < W; x += 2) { const wx = x + sc * .06, h = 5 + Math.abs(Math.sin(wx * .07)) * 6 + Math.abs(Math.sin(wx * .23)) * 3; rect(x, wy - h, 2, h, '#5a3060'); }
+          rect(-10, wy, W + 20, hy - wy, '#e8906a'); for (let j = 0; j < 5; j++) dith(-10, wy + 4 + j * 5, W + 20, 2, j < 2 ? '#d87a6a' : '#b8606a', j & 1);
+          const sx = W * .78; for (let j = 0; j < 11; j++) { const w = 16 - j + Math.sin(t * 3 + j) * 4; rect(sx - w / 2 + Math.sin(t * 2 + j * 1.7) * 3, wy + 1 + j * 2, w, 1, '#ffe6a8'); } // sun glitter
+          const bx = wrapX(140 - sc * .04 + t * 2, 30), by = wy + 3 + Math.round(Math.sin(t * 1.5)); // perahu + fisherman
+          rect(bx, by, 16, 2, '#3a1e3a'); rect(bx + 2, by + 2, 12, 1, '#3a1e3a'); rect(bx + 4, by - 5, 2, 5, '#3a1e3a'); rect(bx + 3, by - 7, 4, 2, '#3a1e3a'); line(bx + 6, by - 4, bx + 14, by - 12, '#3a1e3a'); line(bx + 14, by - 12, bx + 15, by + 1, 'rgba(58,30,58,.5)');
+          for (let k = 0; k < 4; k++) { const bx2 = wrapX(k * 90 + t * 10 - sc * .03, 10), by2 = 16 + k * 7 + Math.sin(t + k) * 2, f = Math.sin(t * 6 + k) > 0 ? 1 : 0; rect(bx2 - 3, by2 - f, 3, 1, '#4a2a5a'); rect(bx2, by2, 1, 1, '#4a2a5a'); rect(bx2 + 1, by2 - f, 3, 1, '#4a2a5a'); } // birds
         },
-        mid(hy, sc) { // DNA double helix, slowly turning
-          eachX(200, sc * .38, 200, x => { for (let k = 0; k < 40; k++) { const px = x + k * 5, a = k * .35 + t * 1.5, y1 = hy - 60 + Math.sin(a) * 22, y2 = hy - 60 - Math.sin(a) * 22, front = Math.cos(a) > 0;
-            if (k % 2 === 0) for (let yy = Math.min(y1, y2); yy < Math.max(y1, y2); yy += 2) rect(px, yy, 2, 1, ['#ffd23f', '#5ad0ff', '#ff6bcb', '#8be08e'][k / 2 % 4]);
-            disc(px, y1, front ? 3 : 2, front ? '#f4f4f0' : '#c9a0b0'); disc(px, y2, front ? 2 : 3, front ? '#c9a0b0' : '#f4f4f0'); } });
+        mid(hy, sc) {
+          eachX(260, sc * .38, 150, x => { for (let k = 0; k < 3; k++) { const tx = x + 20 + k * 48, base = hy - 1, top = base - 26 - k * 5;
+            for (let r = -3; r <= 3; r++) { const ex = tx + r * 6; for (let s = 0; s <= 12; s++) { const u = s / 12; rect(tx + (ex - tx) * u, top + 10 + (base - top - 10) * u - Math.sin(u * Math.PI) * 4, 2, 1, '#3a2238'); } } // prop roots
+            rect(tx - 1, top - 6, 3, 18, '#3a2238');
+            for (const [dx, dy, r] of [[-11, -9, 10], [11, -9, 10], [0, -16, 12]]) { disc(tx + dx + 1, top + dy - 1, r, '#ff9a6a'); disc(tx + dx + 2, top + dy, r, '#3a2238'); } // rim-lit crown
+            for (let l = 0; l < 7; l++) { const a = .5 + .5 * Math.sin(t * 3 + l * 2.3 + k); if (a > .35) { const fx = tx - 14 + hs(l + k * 9) * 28 + Math.sin(t + l) * 2, fy = top - 22 + hs(l * 5 + k) * 22; glow(fx, fy, 2, '#fff6a0', a * .4); rect(fx, fy, 1, 1, '#fffbd0'); } } } }); // fireflies
         },
-        props(ry, sc, p, x) { // neurons firing
-          const glow = .5 + .5 * Math.sin(t * 5 + p.k * 7); disc(x + 10, ry - 10, 4, mix('#8a5ac0', '#ffd23f', glow));
-          for (let k = 0; k < 5; k++) { const a = k * 1.25; line(x + 10, ry - 10, x + 10 + Math.cos(a) * 10, ry - 10 + Math.sin(a) * 8, '#b08ad8'); } rect(x + 10, ry - 6, 1, 6, '#b08ad8');
+        props(ry, sc, p, x) {
+          if (p.k < .35) { const wave = Math.round(Math.sin(t * 4 + p.k * 8) * 2); pill(x + 5, ry - 6, 10, 5, '#3a6ad0', '#14204a'); rect(x + 7, ry - 8, 1, 2, '#1b1b22'); rect(x + 11, ry - 8, 1, 2, '#1b1b22'); // fiddler crab
+            ball(x + 18, ry - 9 + wave, 3, '#ff7a2a', '#5a1a08'); rect(x + 15, ry - 6 + Math.round(wave / 2), 2, 1, '#ff7a2a'); for (let k = 0; k < 3; k++) rect(x + 5 + k * 3, ry - 1, 1, 1, '#14204a'); }
+          else if (p.k < .65) { const hop = Math.round(Math.max(0, Math.sin(t * 2 + p.k * 6)) * 5); pill(x + 5, ry - 5 - hop, 13, 4, '#8a8a62', '#2a2a1a'); ball(x + 8, ry - 7 - hop, 2, '#a8a87a', '#2a2a1a'); rect(x + 8, ry - 8 - hop, 1, 1, '#1b1b22'); rect(x + 12, ry - 8 - hop, 3, 2, '#5a8ae0'); } // mudskipper
+          else if (p.k < .85) { const peck = Math.sin(t * .8 + p.k * 9) > .8 ? 3 : 0; rect(x + 9, ry - 8, 1, 8, '#2a2a2a'); rect(x + 11, ry - 8, 1, 5, '#2a2a2a'); pill(x + 5, ry - 13, 10, 5, '#f8f4ee', '#5a5a6a'); // egret
+            line(x + 13, ry - 12, x + 15, ry - 19 + peck, '#f8f4ee', 2); rect(x + 15, ry - 21 + peck, 3, 2, '#f8f4ee'); rect(x + 18, ry - 20 + peck, 3, 1, '#ffcc29'); }
+        } },
+      { at: 8000, ms: 'Terumbu Karang', en: 'Coral Reef', top: '#062a5a', bot: '#1a8ab8', noSky: true,
+        // Sunlit reef: swaying light shafts, a manta gliding over, a living reef wall with a bait ball circling.
+        far(hy, sc) {
+          rays(hy, sc, '#e8fbff', .16, true);
+          ridgeFill(hy, sc, .05, 10, 24, '#155a8a', .02); ridgeFill(hy, sc, .1, 8, 10, '#11507a', .03, '#2a78a8');
+          const mx = wrapX(t * 9 - sc * .03, 30), my = 28 + Math.sin(t * .7) * 6; // manta ray
+          for (let i = -15; i <= 15; i++) { const a = Math.abs(i), h = Math.max(1, Math.round((15 - a) * .3 + 1)), off = Math.round(Math.sin(t * 2 - a * .15) * a * .14); rect(mx + i, my - h / 2 + off, 1, h, '#1e3e5e'); if (a < 9) rect(mx + i, my + h / 2 + off - 1, 1, 1, '#9ab8d0'); }
+          line(mx - 2, my + 2, mx - 14, my + 6, '#1e3e5e');
+          for (let k = 0; k < 16; k++) { const age = (t * .25 + k / 16) % 1, x = wrapX(k * 53 - sc * .1, 2) + Math.sin(t * 3 + k) * 2; disc(x, hy - age * hy, k % 3 ? 1 : 2, 'rgba(220,250,255,.6)'); } // bubbles
+        },
+        mid(hy, sc) {
+          eachX(280, sc * .38, 160, x => { const b = hy - 1;
+            blob(x + 80, b, 46, 2, '#2a3e52'); blob(x + 80, b + 1, 44, 2, '#3a5468'); // reef rock
+            for (let k = 0; k < 9; k++) { const a = -2.6 + k * .2 + Math.sin(t * 1.2) * .06; line(x + 22, b - 4, x + 22 + Math.cos(a) * 22, b - 4 + Math.sin(a) * 26, '#c05aa8'); } // sea fan
+            const stag = (x0, y0, a, len, d) => { const x1 = x0 + Math.cos(a) * len, y1 = y0 + Math.sin(a) * len; line(x0, y0, x1, y1, '#ffb347', 2); rect(x1, y1, 2, 2, '#ffe0a0'); if (d) { stag(x1, y1, a - .5, len * .7, d - 1); stag(x1, y1, a + .45, len * .7, d - 1); } };
+            stag(x + 62, b - 14, -1.57, 10, 3); // staghorn
+            ball(x + 104, b - 16, 11, '#e0a868', '#5a3010'); for (let k = -7; k <= 7; k += 3) for (let i = -8; i < 8; i += 2) rect(x + 104 + i, b - 16 + k + Math.round(Math.sin(i * .9 + k) * 1), 1, 1, '#a8703a'); // brain coral
+            for (let k = 0; k < 3; k++) { const h = 14 + k * 5; rect(x + 128 + k * 5, b - 10 - h, 4, h, '#ff7a3a'); rect(x + 128 + k * 5, b - 10 - h, 1, h, '#ffb07a'); rect(x + 129 + k * 5, b - 10 - h, 2, 2, '#5a1a08'); } // tube sponges
+            for (let k = 0; k < 18; k++) { const a = t * 1.4 + k * .35, fx = x + 80 + Math.cos(a) * (18 + (k % 3) * 4), fy = b - 62 + Math.sin(a) * 8 + (k % 3) * 2, dir = Math.sin(a) > 0 ? -1 : 1; // bait ball
+              rect(fx, fy, 3, 1, '#d8f0ff'); rect(fx + (dir > 0 ? 3 : -1), fy, 1, 1, '#7ab8d8'); }
+          });
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .3) { for (let k = 0; k < 9; k++) { const a = (k - 4) * .22 + Math.sin(t * 2 + k) * .18; const ex = x + 10 + Math.sin(a) * 11, ey = ry - 2 - Math.cos(a) * 11; line(x + 10, ry - 2, ex, ey, '#ff8fb0'); rect(ex, ey, 2, 2, '#ffd0e0'); } // anemone
+            const cf = Math.round(Math.sin(t * 2 + p.k * 5) * 4); pill(x + 7 + cf, ry - 17, 8, 5, '#ff7a1a', '#3a1404'); rect(x + 9 + cf, ry - 17, 1, 5, '#ffffff'); rect(x + 12 + cf, ry - 17, 1, 5, '#ffffff'); rect(x + 13 + cf, ry - 16, 1, 1, '#1b1b22'); }
+          else if (p.k < .5) { const o = Math.round(1 + Math.sin(t * 1.5 + p.k * 9)); ball(x + 10, ry - 4, 6, '#b8c0c8', '#2a3038'); for (let i = -4; i < 5; i++) rect(x + 10 + i, ry - 5 + (i & 1), 1, o + 1, '#2aa0ff'); } // giant clam
+          else if (p.k < .68) { for (let k = 0; k < 5; k++) { const a = k * 1.256 - 1.57; line(x + 10, ry - 5, x + 10 + Math.cos(a) * 6, ry - 5 + Math.sin(a) * 5, '#ff6a2a', 2); } ball(x + 10, ry - 5, 2, '#ff8a4a', '#5a1a08'); } // starfish
+          else for (let k = 0; k < 4; k++) for (let i = 0; i < 16; i++) rect(x + 3 + k * 5 + Math.round(Math.sin(i * .35 + t * 2 + k) * 2), ry - i, 2, 1, k % 2 ? '#3a9a5a' : '#2f7a46'); // seagrass
+        } },
+      { at: 10500, ms: 'Tubuh Manusia', en: 'Human Body', top: '#1a0410', bot: '#6a1424', noSky: true,
+        // Inside an artery: heartbeat trace, a beating heart ahead, red cells tumbling past, immune cells on patrol.
+        far(hy, sc) {
+          for (let x = 0; x < W; x += 2) { const wx = x + sc * .08, y = 8 + Math.sin(wx * .03) * 3 + Math.sin(wx * .09) * 1.5; rect(x, 0, 2, y, '#4a0a18'); rect(x, y, 2, 2, '#8a2234'); } // vessel wall above
+          const ey = Math.max(30, hy * .32); // ECG trace
+          for (let x = 0; x < W; x++) { const ph = (x + t * 70) % 110, y = ey - (ph > 40 && ph < 46 ? (ph < 43 ? -3 : 14 - (ph - 43) * 6) : ph > 60 && ph < 72 ? Math.sin((ph - 60) / 12 * Math.PI) * 3 : ph > 28 && ph < 36 ? Math.sin((ph - 28) / 8 * Math.PI) * 2 : 0); glow(x, y, 1, '#3aff8a', .12); rect(x, y, 1, 1, '#6affa8'); }
+          for (const [n, f, r, c, sp] of [[10, .05, 3, '#7a1a2a', 25], [8, .1, 4, '#a8202e', 45]]) for (let k = 0; k < n; k++) { const x = wrapX(k * 71 - t * sp - sc * f, 10), y = ey + 10 + (k * 23) % Math.max(20, hy - ey - 30); rbc(x, y, r, t * 1.5 + k, c); }
+          ridgeFill(hy, sc, .2, 4, 3, '#4a0a18', .03, '#8a2234'); // vessel floor
+        },
+        mid(hy, sc) {
+          eachX(300, sc * .3, 70, x => { const s = 1 + heartBeat() * .1, hx = x + 35, hy0 = hy - 50;
+            glow(hx, hy0, 26 * s, '#ff3a5a', .1 + heartBeat() * .12);
+            rect(hx - 6, hy0 - 30 * s, 5, 16 * s, '#c8283a'); rect(hx - 6, hy0 - 30 * s, 1, 16 * s, '#ff7a8a'); rect(hx + 2, hy0 - 28 * s, 5, 14 * s, '#3a5ad0'); rect(hx + 2, hy0 - 28 * s, 1, 14 * s, '#7a9aff'); // aorta, vena cava
+            for (let v = -15; v <= 15; v++) for (let u = -16; u <= 16; u++) { const X = u / (14 * s), Y = -v / (14 * s) + .25, f = (X * X + Y * Y - 1) ** 3 - X * X * Y ** 3; if (f > 0) continue;
+              const X2 = (u + 1) / (14 * s), Y2 = -(v - 1) / (14 * s) + .25, edge = (X2 * X2 + Y2 * Y2 - 1) ** 3 - X2 * X2 * Y2 ** 3 > 0;
+              rect(hx + u, hy0 + v, 1, 1, edge ? '#4a0812' : u + v < -12 ? '#ff6a7a' : u - v > 10 ? '#8a1424' : '#d02a3e'); }
+            line(hx - 4, hy0 - 6, hx + 2, hy0 + 8, '#ffb0a0'); line(hx + 2, hy0 + 8, hx + 1, hy0 + 12, '#ffb0a0'); // coronary artery
+          });
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .3) { for (const [dx, dy, k] of [[0, 0, 0], [8, -5, 1], [4, -10, 2]]) rbc(x + 6 + dx, ry - 6 + dy, 5, t + p.k * 9 + k, '#c8283a'); } // red cells
+          else if (p.k < .55) { const wob = Math.sin(t * 2 + p.k * 7); blob(x + 10, ry - 9, 8 + wob * .5, p.k * 9 + t * .5, '#6a5a8a'); blob(x + 10, ry - 9, 7 + wob * .5, p.k * 9 + t * .5, '#e8e0f4'); // white blood cell
+            for (const [dx, dy] of [[-3, -1], [1, -3], [3, 1]]) ball(x + 10 + dx, ry - 9 + dy, 2, '#8a5ac0', '#3a1a5a'); }
+          else if (p.k < .75) { const bx = x + 10, by = ry - 14 + Math.sin(t * 2 + p.k * 5) * 3, a = t + p.k * 6; // antibody (Y)
+            for (const s of [-1, 1]) line(bx, by, bx + s * 4 + Math.sin(a) , by - 5, '#ffd23f'); line(bx, by, bx, by + 6, '#ffd23f'); rect(bx - 5 + Math.sin(a), by - 6, 2, 2, '#fff2a0'); rect(bx + 4 + Math.sin(a), by - 6, 2, 2, '#fff2a0'); }
+          else { for (let k = 0; k < 4; k++) ball(x + 6 + k * 3, ry - 3 - (k % 2) * 2, 1, '#e8a8c8', '#5a1a3a'); } // platelets
         } },
     ],
     kimia: [
