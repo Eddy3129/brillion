@@ -601,60 +601,144 @@ const Scene = (() => {
         } },
     ],
     kimia: [
-      { at: 0, ms: 'Zaman Alkimia', en: 'Age of Alchemy', top: '#40336a', bot: '#e8a878', dusk: true,
-        far(hy, sc) { eachX(0, sc * .1, 220, x => { for (const [tx, w, h] of [[20, 18, 70], [70, 26, 50], [140, 16, 86]]) { rect(x + tx, hy - h, w, h, fogc('#3a2e52', .3)); tri(x + tx + w / 2, hy - h, 16, w + 6, fogc('#2c2240', .3)); if ((tx + Math.floor(t)) % 3) rect(x + tx + w / 2 - 1, hy - h + 12, 3, 4, '#ffcc6a'); } }); ridgeFill(hy, sc, .25, 6, 4, '#3a3048', .03); },
-        mid(hy, sc) { eachX(300, sc * .38, 110, x => { // alchemist's stone workshop with an alembic
-          blk(x, hy - 40, 70, 40, '#8a7a6a'); for (let k = 0; k < 70; k += 10) rect(x + k, hy - 40 + (k / 10 % 2) * 10, 1, 40, '#6a5a4a'); rect(x + 26, hy - 22, 16, 20, '#2a1e16'); rect(x + 30, hy - 18, 8, 6, '#ffb347');
-          disc(x + 90, hy - 14, 10, '#9fd0e8'); disc(x + 90, hy - 12, 7, '#6fe08a'); rect(x + 88, hy - 34, 4, 12, '#9fd0e8'); line(x + 90, hy - 34, x + 108, hy - 26, '#9fd0e8', 2); disc(x + 110, hy - 8, 6, '#9fd0e8');
-          for (let k = 0; k < 3; k++) { const age = (t * .8 + k / 3) % 1; disc(x + 90 + Math.sin(age * 6) * 2, hy - 20 - age * 20, 1 + (age * 2 | 0), mix('#6fe08a', HZ, age)); } }); },
+      { at: 0, ms: 'Zaman Alkimia', en: 'Age of Alchemy', top: '#1c1440', bot: '#7a4a7a', night: true,
+        // Moonlit alchemy: a stone tower with a glowing alembic in its window, coloured smoke, drifting gold sigils.
+        far(hy, sc) {
+          for (let k = 0; k < 6; k++) { const x = wrapX(k * 97 - sc * .02 + t * 3, 10), y = 14 + (k * 29) % Math.max(20, hy * .45) + Math.sin(t + k) * 3, a = .25 + .2 * Math.sin(t * 1.5 + k), c = '#ffd86a'; // alchemical sigils
+            const g = cx.globalAlpha; cx.globalAlpha = g * a;
+            if (k % 3 === 0) { disc(x, y, 4, c); disc(x, y, 3, '#2a1a4a'); rect(x, y, 1, 1, c); } // sun / gold
+            else if (k % 3 === 1) { for (let j = 0; j < 7; j++) { rect(x - j / 2, y + j - 3, 1, 1, c); rect(x + j / 2, y + j - 3, 1, 1, c); } rect(x - 3, y + 3, 7, 1, c); } // fire triangle
+            else { disc(x, y, 3, c); disc(x, y, 2, '#2a1a4a'); rect(x, y + 3, 1, 4, c); rect(x - 2, y + 5, 5, 1, c); rect(x - 2, y - 5, 1, 2, c); rect(x + 2, y - 5, 1, 2, c); } // mercury
+            cx.globalAlpha = g; }
+          for (let x = 0; x < W; x += 2) { const wx = x + sc * .05, h = 10 + Math.abs(Math.sin(wx * .04)) * 8 + ((wx * .2 | 0) % 5 === 0 ? 8 : 0); rect(x, hy - h, 2, h, '#2a1e44'); if (((wx * .5) | 0) % 13 === 0) rect(x, hy - h + 3, 1, 2, '#ffc86a'); } // old town, lit windows
+        },
+        mid(hy, sc) {
+          eachX(300, sc * .34, 110, x => { const c0 = x + 50, b = hy - 1, th = Math.min(84, hy - 16), w = 34;
+            for (let j = 0; j < th; j++) { const y = b - th + j; rect(c0 - w / 2, y, w, 1, '#5a5070'); rect(c0 - w / 2, y, 3, 1, '#7a7090'); rect(c0 + w / 2 - 5, y, 5, 1, '#3a3050'); if (j % 6 === 0) for (let q = c0 - w / 2 + ((j / 6) % 2) * 4; q < c0 + w / 2; q += 8) rect(q, y, 1, 6, '#4a4060'); } // stone courses
+            for (let k = 0; k < 14; k++) rect(c0 - w / 2 - 3 + k, b - th - 12 + Math.abs(k - 7) * 1.6, w + 6 - k * 2, 1, k % 3 ? '#3a2a5a' : '#2a1e44'); // conical roof
+            for (let k = 0; k < 5; k++) rect(c0 - 22 + k * 11, b - th - 2, 6, 4, '#5a5070'); // crenels
+            const wy = b - th + 22, fl = .6 + .4 * Math.sin(t * 7); glow(c0, wy, 16, '#7aff9a', .12 + fl * .08);
+            disc(c0, wy, 9, '#1a1030'); disc(c0, wy, 8, '#ffcc6a'); rect(c0 - 8, wy, 16, 1, '#3a2a1a'); rect(c0, wy - 8, 1, 16, '#3a2a1a'); // round window
+            ball(c0 - 2, wy + 3, 3, '#4aff8a', '#0a3a1a'); rect(c0 - 2, wy - 3, 1, 3, '#a8e8c0'); line(c0 - 2, wy - 3, c0 + 5, wy - 1, '#a8e8c0'); // alembic
+            rect(c0 + 10, b - th - 22, 5, 14, '#4a4060'); for (let k = 0; k < 6; k++) { const age = (t * .4 + k / 6) % 1; const g = cx.globalAlpha; cx.globalAlpha = g * (1 - age) * .6; disc(c0 + 12 + Math.sin(age * 6 + k) * 4 + age * 10, b - th - 24 - age * 30, 2 + age * 4, ['#8a5aff', '#4aff9a', '#ff6ad8'][k % 3]); cx.globalAlpha = g; } // coloured smoke
+            for (let k = 0; k < 3; k++) { const dy = b - th + 44 + k * 14; if (dy < b - 6) { rect(c0 - 4 + (k % 2) * 8, dy, 4, 6, '#ffc86a'); rect(c0 - 4 + (k % 2) * 8, dy, 4, 1, '#3a2a1a'); } } // slit windows
+            rect(c0 - 5, b - 12, 10, 12, '#2a1a10'); disc(c0, b - 12, 5, '#2a1a10'); rect(c0 - 4, b - 11, 8, 11, '#5a3a20'); // door
+          });
+        },
         props(ry, sc, p, x) {
-          if (p.k < .45) { disc(x + 10, ry - 7, 8, '#2b2d42'); rect(x + 2, ry - 12, 16, 3, '#3a3d52'); const b = Math.sin(t * 6 + p.k * 9) > 0; disc(x + 7, ry - 13 - (b ? 2 : 0), 2, '#8be08e'); disc(x + 13, ry - 13 - (b ? 0 : 2), 2, '#6fe08a'); rect(x + 4, ry - 1, 3, 1, '#ff9f1c'); rect(x + 13, ry - 1, 3, 1, '#ff9f1c'); } // cauldron
-          else { for (const [dx, c] of [[2, '#ff6b8a'], [10, '#5ad0ff']]) { rect(x + dx + 2, ry - 14, 2, 4, '#cfe8f5'); tri(x + dx + 3, ry, 10, 8, c); } rect(x + 19, ry - 8, 2, 8, '#f4f1e8'); const f = Math.sin(t * 12) > 0; rect(x + 19, ry - 10 - (f ? 1 : 0), 2, 2, '#ffcc29'); } // flasks + candle
+          if (p.k < .3) { glow(x + 10, ry - 8, 10, '#4aff8a', .15); ball(x + 10, ry - 5, 6, '#3a3a48', '#0a0a10'); rect(x + 4, ry - 10, 13, 2, '#5a5a6a'); rect(x + 5, ry - 11, 11, 1, '#4aff8a'); // cauldron
+            for (let k = 0; k < 4; k++) { const age = (t * .8 + k / 4) % 1; rect(x + 6 + k * 3 + Math.sin(age * 8) * 1.5, ry - 12 - age * 12, age > .7 ? 2 : 1, age > .7 ? 2 : 1, '#8affb0'); } for (const dx of [5, 14]) rect(x + dx, ry - 1, 2, 1, '#ff7a1c'); }
+          else if (p.k < .55) { for (const [dx, h, c] of [[4, 10, '#b88aff'], [9, 15, '#d0a8ff'], [14, 8, '#9a6aff']]) { for (let i = 0; i < h; i++) { const w = Math.max(1, Math.round(3 - Math.max(0, i - h + 3))); rect(x + dx - w / 2, ry - i, w / 2 + .5, 1, lite(c, .2)); rect(x + dx, ry - i, w / 2, 1, dark(c, .2)); } glow(x + dx, ry - h / 2, 4, c, .2); } } // amethyst crystals
+          else if (p.k < .78) { blk(x + 2, ry - 4, 16, 4, '#7a3a2a'); blk(x + 3, ry - 8, 14, 4, '#2a4a7a'); blk(x + 4, ry - 11, 12, 3, '#3a6a3a'); rect(x + 12, ry - 17, 2, 6, '#f4ecd8'); const f = Math.sin(t * 12 + p.k * 9) > 0; glow(x + 13, ry - 19, 5, '#ffc86a', .3); rect(x + 13, ry - 19 - (f ? 1 : 0), 1, 2, '#ffd23f'); } // books + candle
+          else { ball(x + 10, ry - 4, 5, '#8a8a92', '#2a2a30'); rect(x + 6, ry - 6, 9, 1, '#4a4a52'); line(x + 12, ry - 5, x + 17, ry - 13, '#b8a080', 2); } // mortar & pestle
         } },
-      { at: 2000, ms: 'Makmal Sekolah', en: 'School Lab', top: '#bfe0f2', bot: '#f4f6f8',
-        far(hy, sc) { eachX(0, sc * .12, 240, x => { // periodic table on the wall
-          const cols = ['#ff8a8a', '#ffc46b', '#9fe07a', '#7ac8ff', '#c49cff'];
-          for (let r = 0; r < 7; r++) for (let c = 0; c < 18; c++) { if (r === 0 && c > 0 && c < 17) continue; if ((r === 1 || r === 2) && c > 1 && c < 12) continue; rect(x + 10 + c * 11, hy - 100 + r * 11, 10, 10, fogc(cols[c < 2 ? 0 : c < 12 ? 1 : c < 16 ? 2 : c < 17 ? 3 : 4], .35)); } }); rect(0, hy - 6, W, 6, '#8a99ac'); },
-        mid(hy, sc) { eachX(300, sc * .38, 130, x => { // bench with conical flask, beaker, burette on retort stand
-          blk(x, hy - 22, 120, 6, '#5a4a3a'); rect(x + 4, hy - 16, 4, 16, '#3a2e24'); rect(x + 112, hy - 16, 4, 16, '#3a2e24');
-          tri(x + 22, hy - 22, 18, 20, '#d8f0ff'); for (let k = 0; k < 8; k++) rect(x + 22 - (10 - k * 1.1), hy - 23 - k, (10 - k * 1.1) * 2, 1, '#ff6bcb'); rect(x + 20, hy - 46, 4, 8, '#d8f0ff');
-          rect(x + 48, hy - 40, 18, 18, '#d8f0ff'); rect(x + 49, hy - 32, 16, 9, '#5ad0ff'); rect(x + 48, hy - 40, 1, 18, '#ffffff');
-          rect(x + 90, hy - 80, 2, 58, '#59607a'); rect(x + 84, hy - 24, 16, 2, '#59607a'); rect(x + 92, hy - 72, 10, 2, '#59607a'); rect(x + 100, hy - 78, 3, 40, '#e8f4ff'); rect(x + 100, hy - 60, 3, 22, '#ffe08a');
-          const dr = (t * 1.5) % 1; rect(x + 101, hy - 36 + dr * 10, 1, 2, '#ffe08a'); }); },
+      { at: 2000, ms: 'Makmal Sekolah', en: 'School Lab', top: '#d8ecf4', bot: '#f4f6f0', noSky: true,
+        // Bright school lab: tiled wall, a periodic-table poster, sunlit windows, reagent shelves, a titration in progress.
+        far(hy, sc) {
+          for (let y = 4; y < hy; y += 6) rect(-10, y, W + 20, 1, '#c8dce6'); // tile lines
+          eachX(0, sc * .12, 260, x => { const S = Math.max(.6, Math.min(1, (hy - 30) / 80));
+            for (const wx of [x + 10, x + 190]) { const ww = 46, wh = Math.round(40 * S); rect(wx - 2, 10, ww + 4, wh + 4, '#6a8aa8'); rect(wx, 12, ww, wh, '#a8e0ff'); rect(wx, 12 + wh * .6, ww, wh * .4, '#c8f0d0'); for (let k = 0; k < 3; k++) ball(wx + 8 + k * 15, 12 + wh * .62, 6, '#4aa84a', '#1f5a24'); rect(wx + ww / 2 - 1, 12, 2, wh, '#6a8aa8'); rect(wx, 12 + wh / 2, ww, 2, '#6a8aa8'); }
+            const px = x + 72, py = 12; rect(px - 2, py - 2, 104, 52 * S + 4, '#2a3a5a'); rect(px, py, 100, 52 * S, '#f8f8f4'); // periodic table
+            const cols = ['#ff8a8a', '#ffc06a', '#ffe86a', '#8ae08a', '#6ad8e8', '#8aa8ff', '#c88aff'];
+            for (let r = 0; r < 7; r++) for (let c = 0; c < 18; c++) { if (r === 0 && c > 0 && c < 17) continue; if ((r === 1 || r === 2) && c > 1 && c < 12) continue; const cs = Math.max(3, Math.round(5 * S)); rect(px + 2 + c * 5.4, py + 2 + r * (cs + 1), 4, cs, cols[c < 2 ? 0 : c < 12 ? 1 + (c % 2) : c < 17 ? 3 + (c - 12) % 3 : 6]); } });
+          eachX(400, sc * .2, 130, x => { const sy = hy - 44; for (const yy of [sy, sy + 20]) { rect(x, yy + 14, 120, 3, '#8a6a4a'); rect(x, yy + 14, 120, 1, '#c8a078'); // reagent shelves
+            for (let k = 0; k < 9; k++) { const c = ['#e83a3a', '#3a8ae8', '#ffd23f', '#4ac86a', '#b86aff', '#ff8a3a'][(k + yy) % 6], h = 8 + (k * 3) % 5; rect(x + 4 + k * 13, yy + 14 - h, 8, h, '#e8f0f4'); rect(x + 5 + k * 13, yy + 14 - h + 3, 6, h - 3, c); rect(x + 5 + k * 13, yy + 14 - h + 3, 1, h - 3, lite(c, .5)); rect(x + 6 + k * 13, yy + 12 - h, 4, 2, '#4a4a52'); } } });
+          rect(-10, hy - 8, W + 20, 8, '#4a6a7a'); rect(-10, hy - 8, W + 20, 1, '#8aaaba'); // bench edge
+        },
+        mid(hy, sc) {
+          eachX(300, sc * .38, 130, x => { const b = hy - 2;
+            rect(x, b - 30, 1, 30, '#5a5a62'); rect(x - 6, b - 2, 14, 2, '#3a3a42'); rect(x, b - 26, 18, 1, '#8a8a92'); // retort stand + clamp
+            rect(x + 16, b - 56, 3, 30, '#eef6fa'); rect(x + 17, b - 50, 1, 22, '#c8e8ff'); for (let k = 0; k < 6; k++) rect(x + 15, b - 54 + k * 5, 1, 1, '#4a4a52'); rect(x + 17, b - 26, 1, 3, '#4a4a52'); // burette
+            const drip = (t * 1.2) % 1; rect(x + 17, b - 22 + drip * 8, 1, 1, '#c8e8ff');
+            const pink = .5 + .5 * Math.sin(t * .8); for (let i = 0; i < 14; i++) { const w = Math.round(2 + i * .7); rect(x + 18 - w, b - 14 + i, w * 2, 1, i < 4 ? '#eef6fa' : mix('#f4f8ff', '#ff6ad0', pink * .8)); } rect(x + 16, b - 18, 4, 4, '#eef6fa'); // conical flask turning pink
+            rect(x + 38, b - 14, 8, 14, '#3a3a42'); const f = Math.sin(t * 20) > 0; glow(x + 42, b - 18, 6, '#6aa8ff', .25); for (let i = 0; i < 8; i++) rect(x + 40 + (i % 2) * (f ? 1 : 0), b - 15 - i, 4 - i * .4, 1, i < 3 ? '#3a6aff' : '#a8d0ff'); // Bunsen burner
+            rect(x + 32, b - 26, 20, 2, '#8a8a92'); rect(x + 36, b - 36, 12, 10, '#eef6fa'); rect(x + 37, b - 32, 10, 6, '#ffb84a'); for (let k = 0; k < 3; k++) { const age = (t + k / 3) % 1; rect(x + 38 + k * 3, b - 32 - age * 6, 1, 1, '#ffe8b0'); } // beaker heating on gauze
+            rect(x + 62, b - 10, 30, 10, '#c8a078'); rect(x + 62, b - 10, 30, 1, '#e8c098'); for (let k = 0; k < 6; k++) { const c = ['#e83a3a', '#3a8ae8', '#ffd23f', '#4ac86a', '#b86aff', '#ff8a3a'][k]; rect(x + 64 + k * 5, b - 22, 3, 14, '#eef6fa'); rect(x + 64 + k * 5, b - 14 + (k % 3), 3, 6 - (k % 3), c); } // test-tube rack
+          });
+        },
         props(ry, sc, p, x) {
-          if (p.k < .5) { blk(x + 7, ry - 12, 6, 12, '#8d99ae'); rect(x + 5, ry - 2, 10, 2, '#59607a'); const f = Math.sin(t * 15 + p.k * 7); tri(x + 10, ry - 12, 7 + (f > 0 ? 1 : 0), 5, '#4a8aff'); rect(x + 9, ry - 16, 2, 3, '#a8e6ff'); } // Bunsen burner
-          else { rect(x + 2, ry - 6, 18, 2, '#8a6a45'); for (let k = 0; k < 4; k++) { rect(x + 4 + k * 4, ry - 14, 3, 12, '#e8f4ff'); rect(x + 4 + k * 4, ry - 8, 3, 6, ['#ff6b8a', '#8be08e', '#ffd23f', '#5ad0ff'][k]); } } // test-tube rack
+          if (p.k < .3) { pill(x + 6, ry - 18, 7, 18, '#e83a3a', '#5a0a0a'); rect(x + 7, ry - 21, 5, 3, '#2a2a32'); line(x + 11, ry - 20, x + 16, ry - 14, '#2a2a32'); rect(x + 7, ry - 12, 5, 3, '#f4f4f0'); } // fire extinguisher
+          else if (p.k < .55) { rect(x + 5, ry - 8, 10, 2, '#3a3a42'); rect(x + 6, ry - 6, 1, 6, '#5a5a62'); rect(x + 13, ry - 6, 1, 6, '#5a5a62'); pill(x + 3, ry - 11, 14, 3, '#3a8ae8', '#14305a'); } // lab stool
+          else if (p.k < .78) { rect(x + 3, ry - 14, 14, 14, '#2aa84a'); rect(x + 4, ry - 13, 12, 12, '#3ac85a'); rect(x + 9, ry - 11, 2, 8, '#ffffff'); rect(x + 6, ry - 8, 8, 2, '#ffffff'); } // first-aid sign
+          else { rect(x + 8, ry - 10, 4, 10, '#8a8a92'); rect(x + 8, ry - 10, 8, 2, '#8a8a92'); rect(x + 14, ry - 9, 2, 3, '#ffd23f'); } // gas tap
         } },
-      { at: 5000, ms: 'Industri Kimia', en: 'Chemical Industry', top: '#8aa4c2', bot: '#f2c89a',
-        far(hy, sc) { eachX(0, sc * .12, 260, x => { // distillation columns, flare stack
-          for (const [tx, h, w] of [[30, 90, 12], [60, 70, 10], [86, 100, 14]]) { blk(x + tx, hy - h, w, h, fogc('#7a8aa0', .3)); for (let k = hy - h + 10; k < hy; k += 14) rect(x + tx - 2, k, w + 4, 2, fogc('#5a6a80', .3)); }
-          rect(x + 180, hy - 110, 4, 110, fogc('#6a7a90', .3)); const f = Math.sin(t * 10) * 2; tri(x + 182, hy - 110, 10 + f, 8, '#ffb347'); tri(x + 182, hy - 112, 5 + f, 4, '#fff3a3'); }); ridgeFill(hy, sc, .25, 4, 4, '#6a7a8a', .03); },
-        mid(hy, sc) { eachX(300, sc * .38, 150, x => { // Haber process plant: spheres, pipes, valves
-          for (const [dx, r] of [[24, 18], [70, 14]]) { disc(x + dx, hy - r - 6, r, '#e8ecf1'); disc(x + dx - r / 3, hy - r - 6 - r / 3, r / 3, '#ffffff'); rect(x + dx - r + 2, hy - 8, 3, 8, '#8d99ae'); rect(x + dx + r - 5, hy - 8, 3, 8, '#8d99ae'); }
-          blk(x + 96, hy - 46, 40, 46, '#c0c8d4'); rect(x + 100, hy - 40, 32, 6, '#2b2d42'); rect(x + 102, hy - 39, 28, 4, '#8be08e');
-          rect(x + 40, hy - 30, 60, 3, '#59607a'); rect(x + 6, hy - 40, 3, 34, '#59607a'); disc(x + 56, hy - 29, 3, '#e63946'); }); },
+      { at: 5000, ms: 'Industri Kimia', en: 'Chemical Industry', top: '#2a2a5a', bot: '#ff9a5a', dusk: true,
+        // Refinery at twilight: towers glittering with work lights, a flare stack burning, spheres and a steaming cooling tower.
+        far(hy, sc) {
+          eachX(0, sc * .1, 300, x => { const S = Math.min(1, (hy - 14) / 90);
+            for (const [cx1, w, h] of [[30, 10, 70], [52, 8, 56], [70, 12, 80], [96, 7, 48], [240, 9, 64]]) { const H = Math.round(h * S); rect(x + cx1, hy - H, w, H, '#3a3a6a'); rect(x + cx1, hy - H, 1, H, '#6a6a9a');
+              for (let j = 6; j < H; j += 8) { rect(x + cx1 - 2, hy - H + j, w + 4, 1, '#2a2a4a'); if (hs(cx1 + j) > .3) rect(x + cx1 + (j % 3), hy - H + j - 1, 1, 1, '#ffe8a0'); } rect(x + cx1 + w / 2, hy - H - 6, 1, 6, '#2a2a4a'); }
+            const fx = x + 150, fh = Math.round(96 * S); rect(fx, hy - fh, 3, fh, '#3a3a6a'); const fl = Math.sin(t * 11) * Math.sin(t * 17); glow(fx + 1, hy - fh - 6, 14, '#ff8a2a', .25 + fl * .08); // flare stack
+            for (let i = 0; i < 9; i++) rect(fx + 1 - (4 - i / 2) / 2 + Math.sin(t * 9 + i) * (i / 4), hy - fh - 2 - i, Math.max(1, 4 - i / 2.5), 1, i < 3 ? '#fff6c8' : i < 6 ? '#ffc84a' : '#ff6a2a');
+            for (let i = 0; i < 26; i++) rect(x + 20 + i * 11, hy - 26 * S, 1, 26 * S, '#2a2a4a'); rect(x + 20, hy - 26 * S, 290, 2, '#2a2a4a'); // pipe rack
+          });
+        },
+        mid(hy, sc) {
+          eachX(300, sc * .38, 170, x => { const b = hy - 1, S = Math.min(1, (hy - 14) / 90);
+            for (const [sx, r] of [[22, 16], [60, 13]]) { const R = Math.round(r * S + 4); for (const lx of [-R * .6, R * .6]) rect(x + sx + lx, b - R, 2, R, '#5a5a7a'); ball(x + sx, b - R - R * .6, R, '#e8e8f0', '#2a2a4a'); rect(x + sx - 1, b - R * 2.6 - 3, 2, 3, '#ff4d5e'); } // storage spheres
+            const tx = x + 120, tw = Math.round(44 * S), tH = Math.round(58 * S); for (let j = 0; j < tH; j++) { const u = j / tH, w = Math.round(tw * (.27 + .5 * (u - .3) ** 2)) /* hyperboloid: waist high, flared base */; rect(tx - w, b - tH + j, w * 2, 1, j % 9 ? '#b8b8c8' : '#9898a8'); rect(tx - w, b - tH + j, 2, 1, '#e8e8f4'); rect(tx + w - 4, b - tH + j, 4, 1, '#7a7a90'); } // cooling tower
+            for (let k = 0; k < 7; k++) { const age = (t * .2 + k / 7) % 1, g = cx.globalAlpha; cx.globalAlpha = g * (1 - age) * .55; disc(tx + Math.sin(age * 4 + k) * 4 + age * 14, b - tH - 4 - age * 40, 6 + age * 12, '#f4eef0'); cx.globalAlpha = g; } // steam
+            for (let k = 0; k < 4; k++) { rect(x + 30 + k * 4, b - 6 - k * 3, 60, 2, ['#c8a040', '#4a8ac8', '#c84a4a', '#8a8a9a'][k]); } // coloured pipes
+          });
+        },
         props(ry, sc, p, x) {
-          if (p.k < .6) { blk(x + 4, ry - 14, 12, 14, '#2a5aa8'); for (let k = 0; k < 3; k++) rect(x + 4, ry - 12 + k * 5, 12, 1, '#1d3a6a'); rect(x + 7, ry - 9, 6, 4, '#ffcc29'); tri(x + 10, ry - 6, 3, 4, '#1b1b22'); } // drum with hazard label
-          else { rect(x + 2, ry - 10, 20, 3, '#8d99ae'); rect(x + 10, ry - 16, 3, 6, '#8d99ae'); rect(x + 7, ry - 18, 9, 2, '#e63946'); } // valve
+          if (p.k < .35) { pill(x + 1, ry - 14, 9, 14, '#3a6ac8', '#0a1a3a'); pill(x + 11, ry - 14, 9, 14, '#e8c040', '#3a2a08'); rect(x + 3, ry - 9, 5, 3, '#f4f4f0'); rect(x + 13, ry - 9, 5, 3, '#1b1b22'); } // drums
+          else if (p.k < .6) { rect(x + 2, ry - 10, 20, 3, '#8d99ae'); rect(x + 2, ry - 10, 20, 1, '#c8d0dc'); rect(x + 10, ry - 16, 3, 6, '#8d99ae'); disc(x + 11, ry - 18, 3, '#e63946'); rect(x + 9, ry - 18, 5, 1, '#ff8a8a'); } // valve wheel
+          else if (p.k < .8) { for (let k = 0; k < 6; k++) rect(x + 4 + k * 2, ry - 14 + k * 2, 2, 14 - k * 2, k % 2 ? '#ffd23f' : '#1b1b22'); rect(x + 3, ry - 1, 14, 1, '#3a3a42'); } // hazard barrier
+          else { tri(x + 10, ry, 12, 16, '#ffd23f'); rect(x + 9, ry - 8, 2, 5, '#1b1b22'); rect(x + 9, ry - 2, 2, 1, '#1b1b22'); } // warning sign
         } },
-      { at: 8000, ms: 'Elektrokimia', en: 'Electrochemistry', top: '#16203e', bot: '#4a6aa6', night: true,
-        far(hy, sc) { eachX(0, sc * .12, 200, x => { for (const [tx, h] of [[20, 70], [70, 90], [130, 60]]) { blk(x + tx, hy - h, 22, h, fogc('#3a4a70', .25)); rect(x + tx, hy - h, 22, 12, fogc('#c9a040', .2)); rect(x + tx + 8, hy - h - 6, 6, 6, fogc('#8d99ae', .25)); } }); // giant cells
-          if (((t * .7) % 3) < .15) { let lx = W * .7, ly = 0; for (let k = 0; k < 8; k++) { const nx = lx + (rnd() - .5) * 16, ny = ly + hy / 9; line(lx, ly, nx, ny, '#e8f4ff', 2); lx = nx; ly = ny; } } },
-        mid(hy, sc) { eachX(300, sc * .38, 140, x => { // electrolysis: tank, two electrodes, bubbles, wires to a battery
-          rect(x, hy - 40, 80, 40, 'rgba(160,220,255,.35)'); rect(x, hy - 40, 2, 40, '#cfe8f5'); rect(x + 78, hy - 40, 2, 40, '#cfe8f5'); rect(x, hy - 2, 80, 2, '#cfe8f5'); rect(x + 2, hy - 28, 76, 26, 'rgba(90,180,255,.45)');
-          rect(x + 18, hy - 52, 6, 46, '#8d99ae'); rect(x + 56, hy - 52, 6, 46, '#c97a3a');
-          for (let k = 0; k < 10; k++) { const age = (t * .9 + k / 10) % 1; disc(x + 21 + (k % 3 - 1) * 2, hy - 6 - age * 22, 1, '#e8f8ff'); disc(x + 59 + (k % 3 - 1) * 2, hy - 6 - age * 22, 1, '#e8f8ff'); }
-          rect(x + 20, hy - 64, 2, 12, '#e63946'); rect(x + 58, hy - 64, 2, 12, '#1b1b22'); rect(x + 20, hy - 64, 100, 2, '#e63946'); rect(x + 58, hy - 70, 70, 2, '#1b1b22');
-          blk(x + 110, hy - 40, 22, 40, '#2b2d42'); rect(x + 110, hy - 40, 22, 10, '#ffcc29'); rect(x + 117, hy - 44, 8, 4, '#c9d1dc'); }); },
-        props(ry, sc, p, x) { const on = Math.sin(t * 3 + p.k * 6) > 0; rect(x + 9, ry - 14, 2, 14, '#59607a'); disc(x + 10, ry - 18, 4, on ? '#fff3a3' : '#4a4e69'); if (on) { cx.globalAlpha *= .3; disc(x + 10, ry - 18, 8, '#ffe9a8'); cx.globalAlpha /= .3; } } },
-      { at: 10500, ms: 'Polimer & Bahan', en: 'Polymers & Materials', top: '#241640', bot: '#e86aa8', night: true,
-        far(hy, sc) { // graphene lattice
-          const o = (sc * .05) % 24; for (let r = 0; r < hy / 14; r++) for (let c = -1; c < W / 24 + 1; c++) { const x = c * 24 - o + (r % 2) * 12, y = r * 14; line(x, y, x + 12, y + 7, 'rgba(200,170,255,.25)'); line(x + 12, y + 7, x + 24, y, 'rgba(200,170,255,.25)'); line(x + 12, y + 7, x + 12, y + 21, 'rgba(200,170,255,.18)'); } },
-        mid(hy, sc) { eachX(260, sc * .38, 180, x => { // polymer chain + benzene ring
-          for (let k = 0; k < 22; k++) { const px = x + k * 7, py = hy - 50 + Math.sin(k * .7 + t * 2) * 10; disc(px, py, 3, k % 3 ? '#5a5a6a' : '#f4f4f0'); if (k) line(px - 7, hy - 50 + Math.sin((k - 1) * .7 + t * 2) * 10, px, py, '#9a9ab0'); }
-          for (let k = 0; k < 6; k++) { const a = k * 1.047 + t * .5, b = (k + 1) * 1.047 + t * .5; line(x + 150 + Math.cos(a) * 14, hy - 30 + Math.sin(a) * 14, x + 150 + Math.cos(b) * 14, hy - 30 + Math.sin(b) * 14, '#f4f4f0', 2); disc(x + 150 + Math.cos(a) * 14, hy - 30 + Math.sin(a) * 14, 3, '#5a5a6a'); }
-          disc(x + 150, hy - 30, 6, 'rgba(255,210,63,.5)'); }); },
-        props(ry, sc, p, x) { const c = ['#7ad8ff', '#ff8ad8', '#b08aff'][(p.k * 3) | 0]; tri(x + 10, ry, 16, 10, c); tri(x + 10, ry - 16, 6, 10, lite(c, .4)); rect(x + 6, ry - 10, 1, 4, '#ffffff'); } }, // crystals
+      { at: 8000, ms: 'Elektrokimia', en: 'Electrochemistry', top: '#060a24', bot: '#1a2a6a', night: true,
+        // Neon night: pylons crackling, a Daniell cell with electrons racing through the wire, an electrolysis tank fizzing 2:1.
+        far(hy, sc) {
+          eachX(0, sc * .08, 200, x => { const S = Math.min(1, (hy - 14) / 90), ph = Math.round(70 * S);
+            for (const px of [x + 30, x + 150]) { line(px - 10, hy, px - 2, hy - ph, '#2a3a6a'); line(px + 10, hy, px + 2, hy - ph, '#2a3a6a'); for (let j = 10; j < ph; j += 10) line(px - 10 + j / ph * 8, hy - j, px + 10 - j / ph * 8, hy - j - 8, '#22305a'); rect(px - 14, hy - ph + 8, 28, 2, '#2a3a6a'); rect(px - 10, hy - ph, 20, 2, '#2a3a6a'); } // pylons
+            for (const dy of [8, 0]) for (let k = 0; k <= 30; k++) { const u = k / 30; rect(x + 30 + u * 120, hy - ph + dy + 2 + Math.sin(u * Math.PI) * 10, 1, 1, '#3a5aa8'); } // sagging cables
+            if (Math.sin(t * 3 + x) > .92) { let px = x + 30 + 14, py = hy - ph + 9; for (let k = 0; k < 8; k++) { const nx = px + 3 + Math.random() * 3, ny = py + (Math.random() - .5) * 5; line(px, py, nx, ny, '#c8f0ff'); px = nx; py = ny; } glow(x + 44, hy - ph + 9, 8, '#6ad8ff', .3); } // arc
+          });
+        },
+        mid(hy, sc) {
+          eachX(300, sc * .38, 170, x => { const b = hy - 1, S = Math.min(1, (hy - 14) / 90), bh = Math.round(30 * S);
+            for (const [bx, c, metal] of [[0, '#3a7aff', '#d89050'], [44, '#8aa8c8', '#a8a8b0']]) { glow(x + bx + 15, b - bh / 2, 16, c, .12); rect(x + bx, b - bh, 30, bh, '#9ab8d8'); rect(x + bx + 1, b - bh + 6, 28, bh - 7, c); rect(x + bx + 1, b - bh + 6, 28, 1, lite(c, .5)); rect(x + bx + 1, b - bh, 1, bh, '#e8f6ff'); rect(x + bx + 12, b - bh - 10, 6, bh + 4, metal); rect(x + bx + 12, b - bh - 10, 1, bh + 4, lite(metal, .5)); } // Daniell cell: Zn | Cu
+            for (let k = 0; k < 18; k++) rect(x + 18 + k, b - bh + 2 - Math.sin(k / 17 * Math.PI) * 6, 1, 3, '#e8e8f0'); // salt bridge
+            const wy = b - bh - 22; line(x + 15, b - bh - 10, x + 15, wy, '#ffb84a'); line(x + 15, wy, x + 59, wy, '#ffb84a'); line(x + 59, wy, x + 59, b - bh - 10, '#ffb84a');
+            glow(x + 37, wy, 6, '#fff4a0', .35); ball(x + 37, wy - 3, 3, '#fff8c0', '#8a6a10'); // bulb lit
+            for (let k = 0; k < 6; k++) { const u = ((t * .5 + k / 6) % 1) * 88; const ex = u < 12 ? x + 15 : u < 56 ? x + 15 + (u - 12) : x + 59, ey = u < 12 ? b - bh - 10 - u : u < 56 ? wy : wy + (u - 56); rect(ex - 1, ey - 1, 2, 2, '#6affff'); } // electrons, Zn to Cu
+            const ex = x + 100, ew = 56; glow(ex + ew / 2, b - bh / 2, 22, '#6a8aff', .1); rect(ex, b - bh, ew, bh, '#9ab8d8'); rect(ex + 1, b - bh + 4, ew - 2, bh - 5, '#2a4aa8'); rect(ex + 1, b - bh, 1, bh, '#e8f6ff'); // electrolysis tank
+            for (const [dx, n] of [[14, 6], [40, 3]]) { rect(ex + dx, b - bh - 8, 3, bh + 4, '#c8c8d0'); for (let k = 0; k < n; k++) { const age = (t * .9 + k / n) % 1; disc(ex + dx + 1 + Math.sin(age * 9 + k) * 2, b - 4 - age * (bh - 8), 1, '#e8f6ff'); } } // H2 : O2 = 2 : 1
+            rect(ex + 6, b - bh - 16, 6, 5, '#3a3a42'); rect(ex + 6, b - bh - 16, 6, 1, '#e63946'); line(ex + 9, b - bh - 11, ex + 15, b - bh - 8, '#ff5a5a'); line(ex + 11, b - bh - 13, ex + 41, b - bh - 8, '#1b1b22'); // battery
+          });
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .35) { pill(x + 3, ry - 6, 16, 6, '#3a3a42', '#0a0a10'); rect(x + 3, ry - 6, 5, 6, '#e8c040'); rect(x + 19, ry - 4, 2, 2, '#c8c8d0'); rect(x + 11, ry - 5, 3, 1, '#e8e8f0'); } // AA battery
+          else if (p.k < .6) { const on = Math.sin(t * 2 + p.k * 9) > -.5; rect(x + 8, ry - 6, 5, 6, '#8a8a92'); if (on) glow(x + 10, ry - 11, 8, '#fff4a0', .3); ball(x + 10, ry - 11, 4, on ? '#fff8c0' : '#c8c8d0', '#4a4a32'); rect(x + 9, ry - 11, 1, 3, '#ffb84a'); } // bulb
+          else if (p.k < .82) { for (let k = 0; k < 6; k++) { disc(x + 5 + k * 2, ry - 8, 5, '#c87a3a'); disc(x + 5 + k * 2, ry - 8, 4, '#2a1a10'); } rect(x + 3, ry - 2, 16, 2, '#5a5a62'); } // copper coil
+          else { rect(x + 4, ry - 12, 12, 12, '#ffd23f'); rect(x + 4, ry - 12, 12, 1, '#fff6a0'); line(x + 11, ry - 11, x + 8, ry - 6, '#1b1b22'); line(x + 8, ry - 6, x + 12, ry - 6, '#1b1b22'); line(x + 12, ry - 6, x + 9, ry - 1, '#1b1b22'); } // high-voltage sign
+        } },
+      { at: 10500, ms: 'Polimer & Bahan', en: 'Polymers & Materials', top: '#140a32', bot: '#ff5aa8', night: true, noSky: true,
+        // Synthwave materials lab: a glowing graphene floor, a rotating ball-and-stick molecule, a polymer chain rippling.
+        far(hy, sc) {
+          const hz = hy - 30, sr = Math.min(34, hz * .55), sx = W * .7; glow(sx, hz - 4, sr + 10, '#ff8ad8', .15); // striped synthwave sun
+          for (let dy = -sr; dy <= 0; dy++) { const y = hz - 2 + dy, gap = dy > -sr * .55 && ((dy + 99) % 5) < 1 + (dy + sr) / sr * 2; if (gap) continue; const w = Math.sqrt(sr * sr - dy * dy); rect(sx - w, y, w * 2, 1, mix('#ffe86a', '#ff4aa8', (dy + sr) / sr)); }
+          for (let j = 0; j < 10; j++) { const y = hz + Math.round((j / 10) ** 2 * 30); rect(-10, y, W + 20, 1, j < 3 ? '#8a3aa8' : '#ff6ad8'); } // perspective floor lines
+          for (let k = -16; k <= 16; k++) { const x0 = W / 2 + k * 14 - ((sc * .3) % 14); line(W / 2 + (x0 - W / 2) * .25, hz, x0 + (x0 - W / 2) * 1.6, hy, '#8a3aa8'); }
+          for (let r = 0; r < 4; r++) for (let q = 0; q < Math.ceil(W / 18) + 2; q++) { const hxp = q * 18 + (r % 2) * 9 - ((sc * .05) % 18), hyp = 14 + r * 15; const g = cx.globalAlpha; cx.globalAlpha = g * .25; // graphene lattice in the sky
+            for (let a = 0; a < 6; a++) line(hxp + Math.cos(a * 1.047) * 6, hyp + Math.sin(a * 1.047) * 6, hxp + Math.cos((a + 1) * 1.047) * 6, hyp + Math.sin((a + 1) * 1.047) * 6, '#6ad8ff'); cx.globalAlpha = g; }
+        },
+        mid(hy, sc) {
+          eachX(260, sc * .34, 180, x => { const c0 = x + 50, cy0 = hy - Math.min(56, hy * .5), R = Math.min(18, hy * .2), ay = t * .8, ax = .4; // rotating molecule (methane-ish + chain)
+            const atoms = [[0, 0, 0, 1], [1, 1, 1, 0], [-1, -1, 1, 0], [-1, 1, -1, 0], [1, -1, -1, 0]].map(([X, Y, Z, big]) => { const x1 = X * Math.cos(ay) - Z * Math.sin(ay), z1 = X * Math.sin(ay) + Z * Math.cos(ay), y1 = Y * Math.cos(ax) - z1 * Math.sin(ax), z2 = Y * Math.sin(ax) + z1 * Math.cos(ax); return { x: c0 + x1 * R * .7, y: cy0 + y1 * R * .7, z: z2, big }; });
+            glow(c0, cy0, R * 1.6, '#ff6ad8', .1);
+            for (const a of atoms.slice(1)) line(atoms[0].x, atoms[0].y, a.x, a.y, '#e8e8f0', 2);
+            for (const a of [...atoms].sort((p, q) => p.z - q.z)) ball(a.x, a.y, a.big ? 6 : 3 + a.z * .5, a.big ? '#3a3a48' : '#f4f4f8', '#140a32');
+            for (let k = 0; k < 14; k++) { const px = x + 90 + k * 6, py = hy - 22 + Math.sin(k * .9 + t * 2) * 5, py2 = hy - 22 + Math.sin((k + 1) * .9 + t * 2) * 5; if (k < 13) line(px, py, px + 6, py2, '#c8c8e0'); ball(px, py, k % 4 === 0 ? 3 : 2, k % 4 === 0 ? '#ff4a5a' : '#3a3a48', '#140a32'); } // polymer chain
+          });
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .3) { pill(x + 6, ry - 18, 8, 18, '#6ad8ff', '#0a3a5a'); rect(x + 8, ry - 21, 4, 3, '#3a8ae8'); for (let k = 0; k < 3; k++) { const a = k * 2.09 + t; rect(x + 9 + Math.cos(a) * 2, ry - 10 + Math.sin(a) * 2, 1, 1, '#ffffff'); } } // recycled bottle
+          else if (p.k < .55) { for (let k = 0; k < 6; k++) { const r = 6 - k; for (let a = 0; a < 6.28; a += .5) rect(x + 10 + Math.cos(a) * r * 1.4, ry - 4 + Math.sin(a) * r * .5 - k, 1, 1, k % 2 ? '#ffd23f' : '#e8a020'); } } // nylon rope coil
+          else if (p.k < .8) { const h = 14; for (let i = 0; i < h; i++) { const w = i < h / 2 ? i : h - i; rect(x + 10 - w * .6, ry - i - 2, w * .6, 1, '#c8f4ff'); rect(x + 10, ry - i - 2, w * .6, 1, '#6ac8e8'); } glow(x + 10, ry - 9, 6, '#a8f0ff', .3); rect(x + 8, ry - 12, 1, 2, '#ffffff'); } // diamond
+          else { for (let k = 0; k < 3; k++) for (let j = 0; j < 3; j++) { ball(x + 4 + k * 6, ry - 3 - j * 6, 2, (k + j) % 2 ? '#ff6ad8' : '#6ad8ff', '#140a32'); if (k < 2) rect(x + 6 + k * 6, ry - 3 - j * 6, 4, 1, '#c8c8e0'); if (j < 2) rect(x + 4 + k * 6, ry - 7 - j * 6, 1, 4, '#c8c8e0'); } } // crystal lattice
+        } },
     ],
     fizik: [
       { at: 0, ms: 'Mekanik Newton', en: "Newton's Mechanics", top: '#86c4ec', bot: '#f6e8b6',
