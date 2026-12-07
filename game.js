@@ -164,6 +164,11 @@ const PERSON = ['....XXXX....', '...XXXXXX...', '...XXXXXX...', '...XXXXXX...', 
 const HOME = ['.....XX.....', '....XXXX....', '...XXXXXX...', '..XXXXXXXX..', '.XXXXXXXXXX.', 'XXXXXXXXXXXX', '.XXXXXXXXXX.', '.XXXX..XXXX.', '.XXXX..XXXX.', '.XXXX..XXXX.', '.XXXX..XXXX.', '.XXXXXXXXXX.'];
 const CROSS = ['XX........XX', 'XXX......XXX', '.XXX....XXX.', '..XXX..XXX..', '...XXXXXX...', '....XXXX....', '....XXXX....', '...XXXXXX...', '..XXX..XXX..', '.XXX....XXX.', 'XXX......XXX', 'XX........XX'];
 const CHECK = ['............', '..........XX', '.........XXX', '........XXX.', '.......XXX..', 'XX....XXX...', 'XXX..XXX....', '.XXXXXX.....', '..XXXX......', '...XX.......', '............', '............'];
+const FLAME = ['.....X......', '....XX......', '....XXX.....', '...XXXX..X..', '..XXXXXX.X..', '..XXXXXXXX..', '.XXXX.XXXXX.', '.XXX...XXXX.', '.XXX....XXX.', '.XXX....XXX.', '..XXX..XXX..', '...XXXXXX...'];
+const TARGET = ['...XXXXXX...', '..X......X..', '.X..XXXX..X.', 'X..X....X..X', 'X.X..XX..X.X', 'X.X.XXXX.X.X', 'X.X.XXXX.X.X', 'X.X..XX..X.X', 'X..X....X..X', '.X..XXXX..X.', '..X......X..', '...XXXXXX...'];
+const CAL = ['.X......X...', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', 'X..........X', 'X.XX.XX.XX.X', 'X.XX.XX.XX.X', 'X..........X', 'X.XX.XX.XX.X', 'X.XX.XX.XX.X', 'X..........X', 'XXXXXXXXXXXX', '............'];
+const FLAG = ['XXXXXXXX....', 'XX.X.X.XX...', 'X.X.X.X.XXX.', 'XX.X.X.X.XXX', 'X.X.X.X.XXX.', 'XX.X.X.XX...', 'XXXXXXXX....', 'X...........', 'X...........', 'X...........', 'X...........', 'X...........'];
+const STAR = ['.....XX.....', '.....XX.....', '....XXXX....', 'XXXXXXXXXXXX', '.XXXXXXXXXX.', '..XXXXXXXX..', '...XXXXXX...', '..XXXXXXXX..', '..XXX..XXX..', '.XXX....XXX.', '.XX......XX.', '............'];
 const HELP = ['...XXXXXX...', '..XXXXXXXX..', '.XXX....XXX.', '.XXX....XXX.', '........XXX.', '......XXXX..', '.....XXXX...', '.....XXX....', '.....XXX....', '............', '.....XXX....', '.....XXX....'];
 const pix = rows => `<svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor">${rows.flatMap((r, y) => [...r].map((c, x) => c === 'X' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : '')).join('')}</svg>`;
 const shake = el => { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); };
@@ -739,38 +744,55 @@ function settings(focus) {
 }
 
 // ---------- Profile: who you are and what you've done ----------
-function profile() {
+function profile(editing = false) {
   stop(); redraw = profile; top(); sky('short');
   if (home.fresh !== false) calmScene(P().bestAlt); home.fresh = false;
   const p = P(), st = streaks(p.days);
   const all = Object.values(p.q), answered = all.reduce((t, x) => t + x.n, 0), right = all.reduce((t, x) => t + x.r, 0);
   const acc = answered ? Math.round(right / answered * 100) : 0;
   const since = new Date(p.joined + 'T00:00').toLocaleDateString(S.lang === 'en' ? 'en-GB' : 'ms-MY', { day: 'numeric', month: 'short', year: 'numeric' });
-  const tile = (k, v, sub = '', img = '') => `<div class="tile">${img ? `<img class="px" src="${img}" alt="">` : ''}<small>${k}</small><b>${v}</b>${sub ? `<em>${sub}</em>` : ''}</div>`;
-  // Last 12 weeks, one square per day, brighter = more questions that day.
+  // XP toward the next rank
+  const ri = RANKS.findLastIndex(r => p.xp >= r[0]), nx = RANKS[ri + 1], lo = RANKS[ri][0];
+  const toNext = nx ? Math.round((p.xp - lo) / (nx[0] - lo) * 100) : 100;
+  const tile = (icon, col, k, v, sub = '', img = '') => `<div class="ptile" style="--a:${col}"><span class="pi">${pix(icon)}</span><div><small>${k}</small><b>${v}</b>${sub ? `<em>${sub}</em>` : ''}</div>${img ? `<img class="px" src="${img}" alt="">` : ''}</div>`;
   const cal = Array.from({ length: 84 }, (_, k) => { const d = new Date(); d.setDate(d.getDate() - 83 + k); const key = ymd(d), n = p.days[key] || 0;
     return `<i class="l${n ? Math.min(4, Math.ceil(n / 10)) : 0}${key === today() ? ' now' : ''}" title="${key}: ${n}"></i>`; }).join('');
-  // Per subject: how much of the bank you've seen and how often you get it right.
   const subs = BANK.subjects.map(sb => {
     const pool = Q.filter(q => q.subject === sb.id), seen = pool.filter(q => p.q[q.id]);
-    const n = seen.reduce((t, q) => t + p.q[q.id].n, 0), r = seen.reduce((t, q) => t + p.q[q.id].r, 0);
-    return `<li><img class="px" src="${teacher(sb)}" alt=""><b>${subName(sb)}</b><span class="bar"><i style="width:${pool.length ? seen.length / pool.length * 100 : 0}%"></i></span>
-      <small>${seen.length}/${pool.length} ${L('dilihat', 'seen')} · ${n ? Math.round(r / n * 100) : 0}% ${L('betul', 'right')}</small></li>`;
+    const n = seen.reduce((t, q) => t + p.q[q.id].n, 0), r = seen.reduce((t, q) => t + p.q[q.id].r, 0), a = n ? Math.round(r / n * 100) : null;
+    return `<li><img class="px" src="${teacher(sb)}" alt=""><div class="sn"><b>${subName(sb)}</b><small>${seen.length}/${pool.length} ${L('dilihat', 'seen')}</small></div>
+      <span class="seg" aria-hidden="true">${Array.from({ length: 10 }, (_, k) => `<i class="${pool.length && k < Math.round(seen.length / pool.length * 10) ? 'f' : ''}"></i>`).join('')}</span>
+      <span class="acc ${a == null ? 'na' : a >= 70 ? 'hi' : a >= 40 ? 'mid' : 'lo'}">${a == null ? '—' : a + '%'}</span></li>`;
   }).join('');
   app.innerHTML = `<div class="profwrap"><section class="panel"><div class="ph"><span>${L('PROFIL', 'PROFILE')}</span><span>${L('Dalam pelayar ini', 'This browser only')}</span></div><div class="pb">
-    <div class="who"><img class="px" src="${avatar(S.pav | 0)}" alt=""><div><form id="rn" class="rn"><input id="rni" maxlength="14" value="${esc(p.name)}" aria-label="${L('Nama', 'Name')}"><button class="btn small">${L('Simpan', 'Save')}</button></form>
-      <p class="dim">${rank(p.xp)} · ${L('Sejak', 'Joined')} ${since}</p></div></div>
-    <div class="tiles ptiles">
-      ${tile(L('Rentetan hari', 'Day streak'), `${st.cur} ${L('hari', st.cur === 1 ? 'day' : 'days')}`, `${L('Terbaik', 'Best')} ${st.best}`)}
-      ${tile(L('Soalan dijawab', 'Questions answered'), answered, `${right} ${L('betul', 'right')}`)}
-      ${tile(L('Ketepatan', 'Accuracy'), acc + '%')}
-      ${tile(L('Hari bermain', 'Days played'), Object.keys(p.days).length, `${Object.keys(p.daily).length} ${L('cabaran harian', 'daily challenges')}`)}
-      ${tile(L('Jarak terbaik', 'Best distance'), Scene.fmt(p.bestAlt), vehName(p.bestAlt), vehImg(p.bestAlt))}
-      ${tile('XP', p.xp, rank(p.xp))}
+    <div class="idcard"><img class="px" src="${avatar(S.pav | 0)}" alt="">
+      <div class="idm">${editing
+        ? `<form id="rn" class="rn"><input id="rni" maxlength="14" value="${esc(p.name)}" aria-label="${L('Nama', 'Name')}"><button class="btn small">${L('Simpan', 'Save')}</button><button type="button" class="btn ghost small" id="rnc">${L('Batal', 'Cancel')}</button></form>`
+        : `<div class="nm"><h2>${esc(p.name)}</h2><button class="btn ghost small" id="rne" aria-label="${L('Tukar nama', 'Edit name')}">✎ ${L('Tukar', 'Edit')}</button></div>`}
+        <p class="dim">${rank(p.xp)} · ${L('Sejak', 'Joined')} ${since}</p>
+        <div class="xpb"><span class="bar"><i style="width:${toNext}%"></i></span><small>${nx ? `${p.xp} / ${nx[0]} XP · ${L('seterusnya', 'next')}: ${L(nx[1], nx[2])}` : `${p.xp} XP · ${L('pangkat tertinggi', 'top rank')}`}</small></div></div></div>
+    <div class="ptiles">
+      ${tile(FLAME, '#ff9f1c', L('Rentetan hari', 'Day streak'), `${st.cur} ${L('hari', st.cur === 1 ? 'day' : 'days')}`, `${L('Terbaik', 'Best')} ${st.best}`)}
+      ${tile(CHECK, '#8be08e', L('Soalan dijawab', 'Answered'), answered, `${right} ${L('betul', 'right')}`)}
+      ${tile(TARGET, '#5ad0ff', L('Ketepatan', 'Accuracy'), acc + '%')}
+      ${tile(CAL, '#c49cff', L('Hari bermain', 'Days played'), Object.keys(p.days).length, `${Object.keys(p.daily).length} ${L('cabaran harian', 'daily challenges')}`)}
+      ${tile(FLAG, '#ffd23f', L('Jarak terbaik', 'Best distance'), Scene.fmt(p.bestAlt), vehName(p.bestAlt), vehImg(p.bestAlt))}
+      ${tile(STAR, '#ff6bcb', 'XP', p.xp, rank(p.xp))}
     </div>
-    <div class="label">${L('AKTIVITI 12 MINGGU', 'LAST 12 WEEKS')}</div><div class="cal" aria-label="${L('Aktiviti harian', 'Daily activity')}">${cal}</div>
-    <div class="label">${L('MENGIKUT SUBJEK', 'BY SUBJECT')}</div><ul class="subp">${subs}</ul></div></section></div>`;
-  $('#rn').onsubmit = e => { e.preventDefault(); const v = $('#rni').value.trim(); if (v) { p.name = v; save(); Sound.click(); profile(); } };
+    <div class="pcols"><div><div class="label">${L('AKTIVITI 12 MINGGU', 'LAST 12 WEEKS')}</div><div class="cal" aria-label="${L('Aktiviti harian', 'Daily activity')}">${cal}</div>
+      <div class="legend"><span>${L('Kurang', 'Less')}</span>${[0, 1, 2, 3, 4].map(l => `<i class="l${l}"></i>`).join('')}<span>${L('Lebih', 'More')}</span></div></div>
+      <div><div class="label">${L('MENGIKUT SUBJEK', 'BY SUBJECT')}</div><ul class="subp">${subs}</ul></div></div></div></section></div>`;
+  if (editing) { const inp = $('#rni'); inp.focus(); inp.select();
+    $('#rn').onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return inp.focus();
+      p.name = v; save(); Sound.click(); profile(); toast(`✓ ${L('Nama disimpan', 'Name saved')}: ${v}`); };
+    $('#rnc').onclick = () => profile(); }
+  else $('#rne').onclick = () => profile(true);
+}
+// Short confirmation that slides up from the bottom and fades away.
+function toast(msg) {
+  document.querySelector('.toast')?.remove();
+  const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.classList.add('out'), 1800); setTimeout(() => t.remove(), 2300);
 }
 
 document.documentElement.lang = S.lang;
