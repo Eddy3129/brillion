@@ -26,8 +26,8 @@ const Classroom = (() => {
     const n = st.players.length;
     // biggest zoom (2, 1.5, 1), then 2 rows before 1, where the cikgu fits and desk rows don't overlap
     let z, side, home, y0, y1, rows, perRow, ok = false;
-    // cap: the cikgu (48 sprite px) never taller than ~17% of the screen
-    const zs = [1.5, 1.25, 1, .75].filter(v => v * 48 * PX <= H * PX * .17 + 1);
+    // cap: the cikgu (48 sprite px) never taller than ~22% of the screen
+    const zs = [2.5, 2, 1.75, 1.5, 1.25, 1, .75].filter(v => v * 48 * PX <= H * PX * .22 + 1); // bigger on roomy screens: less empty floor
     fit: for (z of (zs.length ? zs : [.75])) for (rows of (n > 3 ? [2, 1] : [1])) {
       perRow = Math.ceil(n / rows);
       side = bt.l >= 48 * z + 4;

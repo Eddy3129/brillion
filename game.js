@@ -560,17 +560,17 @@ function partySetup(err = '') {
         <li>${L('Sumbu rahsia menyala. Jawab betul untuk hantar giliran.', 'A hidden fuse is burning. Answer right to pass the turn.')}</li>
         <li>${L('Sumbu habis pada giliran anda = rotan, hilang 1 nyawa.', 'Fuse runs out on your turn = rotan, lose 1 life.')}</li>
         <li>${L('3 betul = +1 nyawa. Murid terakhir menang.', '3 right = +1 life. Last student standing wins.')}</li></ul></div>
-    <div class="dock nb" id="dock"><div class="book">
-      <div class="bk-top"><span>${L('BUKU LATIHAN', 'EXERCISE BOOK')}</span><button class="bk-x" id="menu">Menu</button></div>
-      <div class="bk-label">
-        <div class="bk-row"><div class="avpick"><button class="arr" data-step="-1" aria-label="${L('Watak sebelum', 'Previous character')}">&lt;</button><img class="px" id="myav" src="${avatar(me.av)}" alt=""><button class="arr" data-step="1" aria-label="${L('Watak seterusnya', 'Next character')}">&gt;</button></div>
-          <label class="bk-f">${L('NAMA', 'NAME')}<input id="nm" maxlength="12" value="${esc(P().name.slice(0, 12))}" autocomplete="off"></label></div>
-        <form class="bk-row" id="jf"><label class="bk-f">${L('KELAS', 'CLASS')}<input id="cd" maxlength="4" value="${esc(code)}" placeholder="ABCD" class="codein" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button class="btn small">${L('Masuk Kelas', 'Attend Class')}</button></form>
+    <div class="dock psetup" id="dock">
+      <div class="ps-h"><span>${L('PARTI KELAS', 'CLASS PARTY')}</span><button class="bk-x" id="menu">Menu</button></div>
+      <div class="ps-b">
+        <div class="ps-me"><div class="avpick"><button class="arr" data-step="-1" aria-label="${L('Watak sebelum', 'Previous character')}">◀</button><img class="px" id="myav" src="${avatar(me.av)}" alt=""><button class="arr" data-step="1" aria-label="${L('Watak seterusnya', 'Next character')}">▶</button></div>
+          <label class="ps-f"><small>${L('NAMA', 'NAME')}</small><input id="nm" maxlength="12" value="${esc(P().name.slice(0, 12))}" autocomplete="off"></label></div>
+        <form class="ps-join" id="jf"><label class="ps-f"><small>${L('KOD KELAS', 'CLASS CODE')}</small><input id="cd" maxlength="4" value="${esc(code)}" placeholder="ABCD" class="codebox" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="${L('Kod kelas, 4 huruf', 'Class code, 4 letters')}"></label><button class="btn">${L('Masuk', 'Join')} ▶</button></form>
       </div>
-      <div class="bk-or">${L('atau', 'or')}</div>
-      <button class="btn" id="mk" style="width:100%">${L('Buka Kelas Baru', 'Start a New Class')}</button>
+      <div class="ps-or"><span>${L('atau', 'or')}</span></div>
+      <button class="btn ps-new" id="mk">${L('Buka Kelas Baru', 'Start a New Class')}</button>
       <p class="fb" id="pfb" aria-live="polite" style="color:#ffb3ba;min-height:0;margin:6px 0 0">${esc(err)}</p>
-    </div></div>`;
+    </div>`;
   $('#ov').querySelectorAll('[data-step]').forEach(b => b.onclick = () => {
     me.av = (me.av + +b.dataset.step + AVATARS.length) % AVATARS.length; S.pav = me.av; save();
     $('#myav').src = avatar(me.av); Classroom.start({ players: [{ name: '', av: me.av, hp: 3, merit: 0, cheer: .35, img: avatarC(me.av) }], teacher: teacherFrames(tsub), cur: -1, outLabel: '' }); Sound.click();
