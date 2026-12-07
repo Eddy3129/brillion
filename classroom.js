@@ -27,7 +27,7 @@ const Classroom = (() => {
     // biggest zoom (2, 1.5, 1), then 2 rows before 1, where the cikgu fits and desk rows don't overlap
     let z, side, home, y0, y1, rows, perRow, ok = false;
     // cap: the cikgu (48 sprite px) never taller than ~22% of the screen
-    const zs = [2.5, 2, 1.75, 1.5, 1.25, 1, .75].filter(v => v * 48 * PX <= H * PX * .22 + 1); // bigger on roomy screens: less empty floor
+    const zs = [2.25, 1.8, 1.575, 1.35, 1.125, .9, .675].filter(v => v * 48 * PX <= H * PX * .2 + 1); // 10% smaller than the first pass // bigger on roomy screens: less empty floor
     fit: for (z of (zs.length ? zs : [.75])) for (rows of (n > 3 ? [2, 1] : [1])) {
       perRow = Math.ceil(n / rows);
       side = bt.l >= 48 * z + 4;
@@ -38,11 +38,11 @@ const Classroom = (() => {
     }
     if (!ok) { // squeeze (short phones): smallest zoom, desks sit just above the dock so students stay visible
       z = zs.at(-1) || .75; rows = n > 3 && W < 6 * 62 ? 2 : 1; perRow = Math.ceil(n / rows);
-      y1 = dockTop - 26 * z; y0 = rows === 1 ? y1 : y1 - 40 * z;
+      y1 = dockTop - 26 * z; y0 = rows === 1 ? y1 : y1 - 54 * z; // rows far enough apart that names and hearts never overlap
     }
     // squeezed desks share the cikgu's height, so keep them to the right of the cikgu
-    const xl = ok || side ? 8 : home.x + 26 * z, mid = (xl + W - 8) / 2;
-    const gap = Math.min(110 * z, (W - 8 - xl) / perRow);
+    const xl = ok || side ? 8 : home.x + 26 * z, xr = W > 200 ? W - 54 : W - 8, mid = (xl + xr) / 2; // keep clear of the cupboard corner
+    const gap = Math.min(110 * z, (xr - xl) / perRow);
     const desks = st.players.map((_, i) => {
       const r = Math.floor(i / perRow), c = i % perRow, inRow = r === rows - 1 ? n - perRow * (rows - 1) : perRow;
       return { x: Math.round(mid + (c - (inRow - 1) / 2) * gap + (r % 2 ? gap * .25 : 0)), y: Math.round(rows === 1 ? lerp(y0, y1, .45) : lerp(y0, y1, r)) };
@@ -77,6 +77,7 @@ const Classroom = (() => {
     for (let k = 0; k < 3; k++) { const a = t * 10 + k * 2.094, len = Math.cos(a) * 16; rect(Math.min(x, x + len), y + 1, Math.abs(len) + 1, 2, k ? '#c9cfd8' : '#e8ecf1'); }
   }
 
+  const small = (ax, ay, f, k = .9) => { cx.save(); cx.translate(ax, ay); cx.scale(k, k); cx.translate(-ax, -ay); f(); cx.restore(); };
   function room(W, H, t, L) {
     const { bt, floorY } = L, band = Math.max(12, Math.min(30, Math.round(floorY * .26)));
     // two-tone painted wall (cream over a pale blue dado band), as in standard JKR classrooms
@@ -86,15 +87,15 @@ const Classroom = (() => {
     for (let i = 0; i < 40; i++) rect(hsh(i, 3) * W, by + 4 + hsh(i, 4) * (band - 6), 2, 1, '#8ab6cc'); // scuffs
     rect(0, floorY - 3, W, 3, '#5a6478');
     // wall zones either side of the board: windows, flags, Rukun Negara, timetable, clock, notice board
-    const ceil = bt.t > 36 ? Math.round(Math.min(22, Math.max(10, bt.t * .3))) : 0, top = ceil > 8 ? ceil + 12 : Math.max(10, bt.t + 4), wh = Math.max(16, Math.min(by - top - 10, 90)); // windows run from below the ceiling toward the band, never giant
+    const ceil = bt.t > 36 ? Math.round(Math.min(22, Math.max(10, bt.t * .3))) : 0, top = ceil > 8 ? ceil + 12 : Math.max(10, bt.t + 4), wh = Math.max(16, Math.min(by - top - 10, 81)); // windows run from below the ceiling toward the band, never giant
     [[4, bt.l - 6], [bt.r + 6, W - 4]].forEach(([a, b], side) => {
       const zw = b - a; if (zw < 34) return;
-      const ww = Math.min(zw - 26, 66), wx = side ? b - ww - 8 : a + 8;
+      const ww = Math.min(zw - 26, 59), wx = side ? b - ww - 8 : a + 8;
       windowAt(wx, top, ww, wh, t + side * 3);
       const free = side ? [a + 4, wx - 6] : [wx + ww + 6, b - 4]; // wall left over next to the window
       if (free[1] - free[0] >= 26) {
         const fx = free[0] + 2, fy = top;
-        if (side === 0) { // Jalur Gemilang + Rukun Negara frame
+        small(fx, fy, () => { if (side === 0) { // Jalur Gemilang + Rukun Negara frame
           rect(fx - 1, fy, 1, 26, '#6a4426'); for (let i = 0; i < 14; i++) rect(fx, fy + i, 22 + Math.round(Math.sin(t * 3 + i * .4)), 1, i % 2 ? '#ffffff' : '#cc0001'); rect(fx, fy, 11, 8, '#010066'); rect(fx + 3, fy + 2, 3, 4, '#ffcc00'); rect(fx + 4, fy + 2, 2, 4, '#010066'); rect(fx + 7, fy + 3, 2, 2, '#ffcc00');
           if (fy + 46 < by) { box(fx, fy + 22, 22, 22, '#8a5a2e'); rect(fx + 2, fy + 24, 18, 18, '#fffdf3'); rect(fx + 8, fy + 25, 6, 4, '#ffcc00'); rect(fx + 10, fy + 26, 2, 2, '#cc0001'); for (let l = 0; l < 5; l++) rect(fx + 4, fy + 31 + l * 2, 14 - (l % 2) * 3, 1, '#59607a'); }
         } else { // wall clock (red hand = turn timer) and the class timetable
@@ -102,7 +103,7 @@ const Classroom = (() => {
           const a = st.timeFrac * 6.283 - 1.571, now = new Date(), ha = (now.getHours() % 12 + now.getMinutes() / 60) * .524 - 1.571;
           cx.strokeStyle = '#2b2d42'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(ckx, cky); cx.lineTo(ckx + Math.cos(ha) * 3.5, cky + Math.sin(ha) * 3.5); cx.stroke(); cx.strokeStyle = '#e63946'; cx.beginPath(); cx.moveTo(ckx, cky); cx.lineTo(ckx + Math.cos(a) * 6, cky + Math.sin(a) * 6); cx.stroke();
           if (fy + 48 < by) { box(fx, fy + 22, 24, 22, '#ffffff'); rect(fx + 2, fy + 24, 20, 3, '#2a5ab8'); for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) rect(fx + 2 + c * 5, fy + 28 + r * 4, 4, 3, ['#ffe066', '#9fe1ff', '#ffb3c7', '#b8f0b0'][(r + c) % 4]); }
-        }
+        } });
       }
     });
     // white ceiling with tube lights above the wall when the room sits low on a tall screen
@@ -117,26 +118,29 @@ const Classroom = (() => {
     for (let k = 0; k < 6; k++) rect(0, floorY + k, W, 1, `rgba(40,40,30,${.22 - k * .035})`);
     // teacher's table (right of the board)
     const tdx = bt.r + 10, tdy = floorY + 10;
-    if (tdx + 60 < W - 44) {
+    const tableFree = !L.desks.some(d => d.x + 26 * L.z > tdx - 4 && d.y - 44 * L.z < tdy + 18); // skip it when desks reach there
+    if (tdx + 60 < W - 44 && tableFree) small(tdx, tdy + 16, () => {
       box(tdx, tdy - 7, 60, 7, '#c8a878'); rect(tdx + 3, tdy, 2, 16, '#3a5a8a'); rect(tdx + 55, tdy, 2, 16, '#3a5a8a'); box(tdx + 8, tdy, 44, 9, '#a8885a');
       disc(tdx + 8, tdy - 10, 3, '#e63946'); rect(tdx + 8, tdy - 14, 1, 2, '#5c4033'); box(tdx + 16, tdy - 11, 14, 4, '#3a86ff'); box(tdx + 17, tdy - 14, 12, 3, '#e9c46a'); box(tdx + 34, tdy - 13, 5, 6, '#59607a'); rect(tdx + 35, tdy - 16, 1, 3, '#e63946');
       box(tdx + 44, tdy - 12, 12, 5, '#ffffff'); rect(tdx + 45, tdy - 11, 10, 1, '#2a5ab8'); // buku kehadiran
-    }
+    });
     // right corner: grey steel cupboard, blue dustbin, penyapu lidi leaning on the wall
-    if (W > 200) {
+    if (W > 200) small(W - 4, floorY + 22, () => {
       const sx = W - 38, sy = floorY - 18; box(sx, sy, 30, 40, '#8d99ae'); rect(sx + 15, sy + 2, 1, 36, '#6a7080'); rect(sx + 12, sy + 16, 2, 5, '#e8ecf1'); rect(sx + 17, sy + 16, 2, 5, '#e8ecf1'); for (let k = 0; k < 3; k++) rect(sx + 3, sy + 4 + k * 3, 9, 1, '#6a7080');
       const dx = W - 30, dy = floorY + 30; box(dx, dy, 14, 14, '#2a6ab8'); rect(dx - 1, dy, 16, 2, '#3a86ff'); rect(dx + 3, dy - 2, 3, 2, '#e8ecf1');
       const lx = W - 46; rect(lx, floorY - 10, 1, 30, '#c9a060'); for (let k = 0; k < 9; k++) rect(lx - 4 + k, floorY + 20, 1, 10 + (k % 3), '#d8b478'); rect(lx - 4, floorY + 20, 9, 2, '#8a5a2e');
-    }
+    });
     // the school cat, asleep near the back desks
     if (L.desks.length && !calmCat) {
-      const d = L.desks[L.desks.length - 1], z = L.z, cxp = Math.min(W - 56, d.x + 58 * z), cyp = d.y + 24 * z, br = Math.sin(t * 2) * .6;
+      const d = L.desks.reduce((a, b) => b.x < a.x || (b.x === a.x && b.y > a.y) ? b : a), z = L.z, cxp = Math.max(18, d.x - 52 * z), cyp = d.y + 24 * z, br = Math.sin(t * 2) * .6; // beside the front-left desk
+      small(cxp, cyp, () => {
       cx.fillStyle = 'rgba(40,40,30,.22)'; cx.fillRect(Math.round(cxp - 11), Math.round(cyp + 4), 22, 2);
       for (let dy = -4; dy <= 4; dy++) { const w = Math.round(Math.sqrt(16 - dy * dy * .9) * 2.6 + br); rect(cxp - w, cyp + dy * .8, w * 2, 1, dy % 2 ? '#f4f1e8' : '#e9e4d6'); }
       rect(cxp - 4, cyp - 3, 6, 3, '#e08a3a'); rect(cxp + 3, cyp, 4, 2, '#2b2d42'); // calico patches
       disc(cxp - 9, cyp - 2, 4, '#f4f1e8'); rect(cxp - 12, cyp - 6, 2, 2, '#e08a3a'); rect(cxp - 7, cyp - 6, 2, 2, '#2b2d42'); rect(cxp - 11, cyp - 2, 2, 1, '#5a3a1e'); rect(cxp - 8, cyp - 2, 2, 1, '#5a3a1e');
       const ta = Math.sin(t * 1.7) * .5; for (let i = 0; i < 8; i++) rect(cxp + 9 + Math.cos(ta + i * .15) * i, cyp + 1 - Math.sin(ta + i * .15) * i * .5, 2, 2, '#e08a3a');
       for (let k = 0; k < 2; k++) { const ph = (t * .4 + k * .5) % 1; text('z', cxp - 6 + ph * 8, cyp - 10 - ph * 14, `rgba(255,255,255,${1 - ph})`, 6 + k); }
+      });
     }
   }
   const calmCat = matchMedia('(prefers-reduced-motion: reduce)').matches;
