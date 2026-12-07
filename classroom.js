@@ -58,110 +58,95 @@ const Classroom = (() => {
   const disc = (x, y, r, c) => { for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy)); rect(x - w, y + dy, w * 2, 1, c); } };
   const box = (x, y, w, h, c) => { rect(x, y, w, h, c); rect(x, y, w, 1, mixc(c, '#fff4d6', .35)); rect(x, y, 1, h, mixc(c, '#fff4d6', .2)); rect(x + w - 1, y, 1, h, mixc(c, '#1a0f08', .3)); rect(x, y + h - 1, w, 1, mixc(c, '#1a0f08', .4)); };
 
+  // Glass-louvre (nako) window behind a steel grille (teralis): the standard JKR classroom window.
   function windowAt(x, y, w, h, t) {
-    box(x - 3, y - 3, w + 6, h + 6, '#7a4e2a'); // frame
-    const g = cx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#7cc8f0'); g.addColorStop(1, '#cdeefe'); cx.fillStyle = g; cx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
-    for (let k = 0; k < 2; k++) { const cxp = x + ((t * 3 + k * w * .6) % (w + 30)) - 15, cy = y + 4 + k * h * .25; rect(cxp, cy, 14, 4, '#ffffff'); rect(cxp + 3, cy - 2, 7, 2, '#ffffff'); } // clouds drift by
-    for (let i = 0; i < w; i += 6) { const th = 6 + hsh(i, 7) * 6; rect(x + i, y + h - th, 7, th, i % 12 ? '#4f9a52' : '#3f8a46'); } // treetops
-    rect(x + w / 2 - 1, y, 2, h, '#7a4e2a'); rect(x, y + h / 2 - 1, w, 2, '#7a4e2a'); // mullions
-    rect(x + 2, y + 2, 3, h * .4, 'rgba(255,255,255,.6)');
-    box(x - 6, y + h + 2, w + 12, 4, '#9a6a3a'); // sill
-    const sway = Math.sin(t * 1.3) * 1.5; // curtains
-    for (const [cxp, dir] of [[x - 8, 1], [x + w + 2, -1]]) for (let k = 0; k < h + 8; k++) { const bulge = Math.sin(k / (h + 8) * 3.14) * (3 + sway * dir); rect(cxp + (dir > 0 ? 0 : -bulge), y - 4 + k, 6 + bulge, 1, k % 4 ? '#d8574f' : '#b8433c'); }
-    rect(x - 10, y - 6, w + 20, 2, '#5a3a1e'); // rod
-    disc(x + w - 8, y + h - 1, 3, '#c0583a'); rect(x + w - 10, y + h - 7, 1, 4, '#4f9a52'); rect(x + w - 7, y + h - 8, 1, 5, '#5aac5e'); // flower pot on the sill
+    box(x - 3, y - 3, w + 6, h + 6, '#e8e2cf'); // painted frame
+    const g = cx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#8fd0f2'); g.addColorStop(1, '#d8f1ff'); cx.fillStyle = g; cx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    for (let k = 0; k < 2; k++) { const cxp = x + ((t * 3 + k * w * .6) % (w + 30)) - 15, cy = y + 4 + k * h * .25; rect(cxp, cy, 14, 4, '#ffffff'); rect(cxp + 3, cy - 2, 7, 2, '#ffffff'); }
+    for (let i = 0; i < w; i += 7) { const th = 7 + hsh(i, 7) * 7; rect(x + i, y + h - th, 8, th, i % 14 ? '#4f9a52' : '#3f8a46'); } // trees outside
+    for (let ly = y + 2; ly < y + h; ly += 5) { rect(x, ly, w, 1, 'rgba(255,255,255,.65)'); rect(x, ly + 1, w, 1, 'rgba(70,110,140,.28)'); } // louvre blades
+    for (const gx of [x + w / 3, x + w * 2 / 3]) rect(gx, y, 2, h, '#cfc8b2'); // louvre frames
+    cx.strokeStyle = 'rgba(46,90,62,.85)'; cx.lineWidth = 1; cx.beginPath(); // teralis diamond grille
+    for (let k = -h; k < w + h; k += 10) { cx.moveTo(x + k, y); cx.lineTo(x + k + h, y + h); cx.moveTo(x + k + h, y); cx.lineTo(x + k, y + h); }
+    cx.save(); cx.beginPath(); cx.rect(x, y, w, h); cx.clip(); cx.beginPath(); for (let k = -h; k < w + h; k += 10) { cx.moveTo(x + k, y); cx.lineTo(x + k + h, y + h); cx.moveTo(x + k + h, y); cx.lineTo(x + k, y + h); } cx.stroke(); cx.restore();
+    rect(x - 1, y - 1, w + 2, 1, '#2e5a3e'); rect(x - 1, y + h, w + 2, 1, '#2e5a3e'); rect(x - 1, y, 1, h, '#2e5a3e'); rect(x + w, y, 1, h, '#2e5a3e');
+    box(x - 4, y + h + 2, w + 8, 3, '#d9d2bc'); // sill
+  }
+  function fan(x, y, t) { // ceiling fan hanging from the top edge
+    rect(x, 0, 1, y, '#6a7080'); rect(x - 3, y - 2, 7, 4, '#e8ecf1'); rect(x - 3, y - 2, 7, 1, '#ffffff');
+    for (let k = 0; k < 3; k++) { const a = t * 10 + k * 2.094, len = Math.cos(a) * 16; rect(Math.min(x, x + len), y + 1, Math.abs(len) + 1, 2, k ? '#c9cfd8' : '#e8ecf1'); }
   }
 
   function room(W, H, t, L) {
-    const { bt, floorY } = L, ws = Math.max(10, Math.min(28, Math.round(floorY * .22))); // wainscot height
-    // wall: striped wallpaper, crown moulding, wood wainscoting, skirting
-    rect(0, 0, W, floorY, '#f1dfba');
-    for (let x = 0; x < W; x += 8) rect(x, 0, 3, floorY - ws, '#ead3a6');
-    for (let x = 4; x < W; x += 16) for (let y = 10; y < floorY - ws - 4; y += 16) rect(x, y + ((x / 16) % 2) * 8, 1, 1, '#d9b98a');
-    rect(0, 0, W, 4, '#6a4426'); rect(0, 4, W, 1, '#a8703f');
-    const wy = floorY - ws; rect(0, wy, W, ws, '#a8703f'); rect(0, wy, W, 2, '#c98d56'); rect(0, wy + 2, W, 1, '#6a4426');
-    for (let x = 4; x < W - 10; x += 22) { rect(x, wy + 5, 18, ws - 9, '#9a6435'); rect(x, wy + 5, 18, 1, '#7a4e2a'); rect(x, wy + ws - 5, 18, 1, '#c98d56'); }
-    rect(0, floorY - 3, W, 3, '#4a2e18');
-    // windows, flag, clock, notice board in the wall space either side of the chalkboard
-    const zones = [[4, bt.l - 6], [bt.r + 6, W - 4]], top = Math.max(10, bt.t + 2), wh = Math.max(16, wy - top - 12);
-    zones.forEach(([a, b], side) => {
+    const { bt, floorY } = L, band = Math.max(12, Math.min(30, Math.round(floorY * .26)));
+    // two-tone painted wall (cream over a pale blue dado band), as in standard JKR classrooms
+    rect(0, 0, W, floorY, '#f3ecd2'); rect(0, 0, W, 3, '#ffffff'); rect(0, 3, W, 1, '#d9d2bc');
+    for (let i = 0; i < 90; i++) rect(hsh(i, 1) * W, hsh(i, 2) * (floorY - band), 1, 1, '#e8e0c2'); // paint texture
+    const by = floorY - band; rect(0, by, W, band, '#9cc6dc'); rect(0, by, W, 2, '#2e5a7a'); rect(0, by + 2, W, 1, '#c4e0ee');
+    for (let i = 0; i < 40; i++) rect(hsh(i, 3) * W, by + 4 + hsh(i, 4) * (band - 6), 2, 1, '#8ab6cc'); // scuffs
+    rect(0, floorY - 3, W, 3, '#5a6478');
+    // wall zones either side of the board: windows, flags, Rukun Negara, timetable, clock, notice board
+    const top = Math.max(10, bt.t + 4), wh = Math.max(16, by - top - 10);
+    [[4, bt.l - 6], [bt.r + 6, W - 4]].forEach(([a, b], side) => {
       const zw = b - a; if (zw < 34) return;
-      const ww = Math.min(zw - 22, 72), wx = side ? a + 14 : b - ww - 14;
+      const ww = Math.min(zw - 26, 66), wx = side ? b - ww - 8 : a + 8;
       windowAt(wx, top, ww, wh, t + side * 3);
-      // sunbeam onto the floor, with dust drifting in it
-      cx.save(); cx.globalAlpha = .1; cx.fillStyle = '#fff2b0'; cx.beginPath(); cx.moveTo(wx, top + wh); cx.lineTo(wx + ww, top + wh); cx.lineTo(wx + ww + 60 * (side ? -1 : 1) + (side ? 0 : 40), H); cx.lineTo(wx + 60 * (side ? -1 : 1) + (side ? -40 : 0), H); cx.fill(); cx.restore();
-      for (let k = 0; k < 10; k++) { const ph = (t * .05 + hsh(k, side)) % 1, dx = wx + hsh(k, 3) * ww + ph * 40 * (side ? -1 : 1), dy = top + wh + ph * (H - top - wh) * .7; rect(dx + Math.sin(t + k) * 2, dy, 1, 1, `rgba(255,248,210,${.7 * Math.sin(ph * 3.14)})`); }
-      if (side === 0 && wx - a > 30) { const fx = a + 4, fy = top + 2; rect(fx - 1, fy, 1, 24, '#6a4426'); for (let i = 0; i < 14; i++) rect(fx, fy + i, 24 + Math.round(Math.sin(t * 3 + i * .4)), 1, i % 2 ? '#ffffff' : '#cc0001'); rect(fx, fy, 12, 8, '#010066'); rect(fx + 3, fy + 2, 3, 4, '#ffcc00'); rect(fx + 4, fy + 2, 2, 4, '#010066'); rect(fx + 7, fy + 3, 2, 2, '#ffcc00'); }
-      if (side === 1) {
-        const ckx = wx + ww + 16, cky = top + 10;
-        if (ckx + 10 < W) { disc(ckx, cky, 10, '#6a4426'); disc(ckx, cky, 8, '#fffaf0'); for (let h = 0; h < 12; h++) rect(ckx + Math.cos(h * .524) * 6, cky + Math.sin(h * .524) * 6, 1, 1, '#6a4426');
+      cx.save(); cx.globalAlpha = .09; cx.fillStyle = '#fff6c8'; cx.beginPath(); // light through the louvres
+      const dir = side ? -1 : 1; cx.moveTo(wx, top + wh); cx.lineTo(wx + ww, top + wh); cx.lineTo(wx + ww + 70 * dir + (side ? 0 : 30), H); cx.lineTo(wx + 70 * dir - (side ? 30 : 0), H); cx.fill(); cx.restore();
+      for (let k = 0; k < 8; k++) { const ph = (t * .05 + hsh(k, side)) % 1, dx = wx + hsh(k, 3) * ww + ph * 40 * dir, dy = top + wh + ph * (H - top - wh) * .7; rect(dx + Math.sin(t + k) * 2, dy, 1, 1, `rgba(255,250,220,${.7 * Math.sin(ph * 3.14)})`); }
+      const free = side ? [a + 4, wx - 6] : [wx + ww + 6, b - 4]; // wall left over next to the window
+      if (free[1] - free[0] >= 26) {
+        const fx = free[0] + 2, fy = top;
+        if (side === 0) { // Jalur Gemilang + Rukun Negara frame
+          rect(fx - 1, fy, 1, 26, '#6a4426'); for (let i = 0; i < 14; i++) rect(fx, fy + i, 22 + Math.round(Math.sin(t * 3 + i * .4)), 1, i % 2 ? '#ffffff' : '#cc0001'); rect(fx, fy, 11, 8, '#010066'); rect(fx + 3, fy + 2, 3, 4, '#ffcc00'); rect(fx + 4, fy + 2, 2, 4, '#010066'); rect(fx + 7, fy + 3, 2, 2, '#ffcc00');
+          if (fy + 46 < by) { box(fx, fy + 22, 22, 22, '#8a5a2e'); rect(fx + 2, fy + 24, 18, 18, '#fffdf3'); rect(fx + 8, fy + 25, 6, 4, '#ffcc00'); rect(fx + 10, fy + 26, 2, 2, '#cc0001'); for (let l = 0; l < 5; l++) rect(fx + 4, fy + 31 + l * 2, 14 - (l % 2) * 3, 1, '#59607a'); }
+        } else { // wall clock (red hand = turn timer) and the class timetable
+          const ckx = fx + 9, cky = fy + 9; disc(ckx, cky, 9, '#2b2d42'); disc(ckx, cky, 7, '#ffffff'); for (let h = 0; h < 12; h++) rect(ckx + Math.cos(h * .524) * 5.5, cky + Math.sin(h * .524) * 5.5, 1, 1, '#2b2d42');
           const a = st.timeFrac * 6.283 - 1.571, now = new Date(), ha = (now.getHours() % 12 + now.getMinutes() / 60) * .524 - 1.571;
-          cx.strokeStyle = '#2b2d42'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(ckx, cky); cx.lineTo(ckx + Math.cos(ha) * 4, cky + Math.sin(ha) * 4); cx.stroke();
-          cx.strokeStyle = '#e63946'; cx.beginPath(); cx.moveTo(ckx, cky); cx.lineTo(ckx + Math.cos(a) * 7, cky + Math.sin(a) * 7); cx.stroke(); rect(ckx, cky, 1, 1, '#2b2d42');
-          const pa = Math.sin(t * 3) * .5; cx.strokeStyle = '#c9a040'; cx.beginPath(); cx.moveTo(ckx, cky + 10); cx.lineTo(ckx + Math.sin(pa) * 8, cky + 10 + Math.cos(pa) * 8); cx.stroke(); disc(ckx + Math.sin(pa) * 8, cky + 18 + Math.cos(pa) * 0, 2, '#e9c46a'); }
-        const nx = ckx - 8, ny = top + 34, nw = Math.min(46, W - nx - 4);
-        if (nw > 24 && ny + 26 < wy) { box(nx, ny, nw, 26, '#b07a45'); for (const [px, py, c] of [[3, 3, '#ffffff'], [15, 5, '#ffe066'], [28, 3, '#9fe1ff'], [7, 14, '#ffb3c7'], [21, 15, '#ffffff']]) if (px + 11 < nw) { rect(nx + px, ny + py, 11, 8, c); rect(nx + px + 5, ny + py, 1, 1, '#e63946'); } }
+          cx.strokeStyle = '#2b2d42'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(ckx, cky); cx.lineTo(ckx + Math.cos(ha) * 3.5, cky + Math.sin(ha) * 3.5); cx.stroke(); cx.strokeStyle = '#e63946'; cx.beginPath(); cx.moveTo(ckx, cky); cx.lineTo(ckx + Math.cos(a) * 6, cky + Math.sin(a) * 6); cx.stroke();
+          if (fy + 48 < by) { box(fx, fy + 22, 24, 22, '#ffffff'); rect(fx + 2, fy + 24, 20, 3, '#2a5ab8'); for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) rect(fx + 2 + c * 5, fy + 28 + r * 4, 4, 3, ['#ffe066', '#9fe1ff', '#ffb3c7', '#b8f0b0'][(r + c) % 4]); }
+        }
       }
     });
-    // floor: warm wooden planks, staggered seams, per-plank tone, a little grain; darker near the wall
-    const ph = 7;
-    for (let r = 0; (floorY + r * ph) < H; r++) {
-      const y = floorY + r * ph, off = (r % 3) * 17;
-      for (let x = -off; x < W; x += 52) {
-        const k = hsh(r, x), base = k < .33 ? '#c48a52' : k < .66 ? '#b97f48' : '#cf9660';
-        rect(x, y, 51, ph - 1, base); rect(x, y, 51, 1, mixc(base, '#ffe2b0', .25));
-        if (k > .5) rect(x + 8 + k * 20, y + 3, 10, 1, mixc(base, '#7a4e2a', .35));
-        if (k > .85) rect(x + 30, y + 2, 2, 2, mixc(base, '#5a3a1e', .5)); // knot
-        rect(x + 51, y, 1, ph - 1, '#7a4e2a');
-      }
-      rect(0, y + ph - 1, W, 1, '#8a5a32');
-    }
-    for (let k = 0; k < 6; k++) rect(0, floorY + k, W, 1, `rgba(40,20,8,${.3 - k * .05})`);
-    // rug under the desks
-    if (L.desks.length) {
-      const xs = L.desks.map(d => d.x), ys = L.desks.map(d => d.y), z = L.z;
-      const rx = Math.min(...xs) - 44 * z, rw = Math.max(...xs) - Math.min(...xs) + 88 * z, ry = Math.min(...ys) - 6 * z, rh = Math.max(...ys) - Math.min(...ys) + 40 * z;
-      rect(rx, ry, rw, rh, '#8a2f35'); rect(rx + 3, ry + 3, rw - 6, rh - 6, '#a83a42');
-      rect(rx + 6, ry + 6, rw - 12, 2, '#e9c46a'); rect(rx + 6, ry + rh - 8, rw - 12, 2, '#e9c46a'); rect(rx + 6, ry + 6, 2, rh - 12, '#e9c46a'); rect(rx + rw - 8, ry + 6, 2, rh - 12, '#e9c46a');
-      for (let x = rx + 14; x < rx + rw - 14; x += 12) for (let y = ry + 14; y < ry + rh - 14; y += 12) { rect(x, y + 2, 1, 1, '#e9c46a'); rect(x + 2, y, 1, 1, '#e9c46a'); rect(x + 4, y + 2, 1, 1, '#e9c46a'); rect(x + 2, y + 4, 1, 1, '#e9c46a'); }
-      for (let x = rx; x < rx + rw; x += 3) { rect(x, ry - 2, 1, 2, '#e9c46a'); rect(x, ry + rh, 1, 2, '#e9c46a'); } // fringe
-    }
-    // teacher's desk (right of the board): drawers, apple, books, pen cup, desk lamp
+    fan(Math.round(W * .3), Math.max(8, Math.round(top * .6)), t); fan(Math.round(W * .7), Math.max(8, Math.round(top * .6)), t + .5);
+    // floor: grey cement, trowel texture, slab joints, worn path between the desks
+    rect(0, floorY, W, H - floorY, '#b4b2a9');
+    for (let i = 0; i < 260; i++) { const k = hsh(i, 9); rect(hsh(i, 5) * W, floorY + hsh(i, 6) * (H - floorY), k > .5 ? 2 : 1, 1, k > .7 ? '#a6a49b' : '#c2c0b7'); }
+    for (let i = 0; i < 18; i++) { const x0 = hsh(i, 11) * W, y0 = floorY + hsh(i, 12) * (H - floorY); for (let k = 0; k < 10; k++) rect(x0 + k * 2, y0 + Math.sin(k * .7 + i) * 2, 2, 1, 'rgba(255,255,255,.18)'); } // trowel swirls
+    for (let y = floorY + 46; y < H; y += 46) rect(0, y, W, 1, '#9a988f'); for (let x = 40; x < W; x += 64) rect(x, floorY, 1, H - floorY, '#a3a198'); // slab joints
+    cx.save(); cx.globalAlpha = .12; cx.fillStyle = '#6a685f'; cx.fillRect(Math.round(W * .45), floorY, Math.round(W * .1), H - floorY); cx.restore(); // worn walkway
+    for (let k = 0; k < 6; k++) rect(0, floorY + k, W, 1, `rgba(40,40,30,${.22 - k * .035})`);
+    // teacher's table (right of the board)
     const tdx = bt.r + 10, tdy = floorY + 10;
-    if (tdx + 60 < W - 46) { // only when it doesn't crowd the bookshelf
-      box(tdx, tdy - 8, 60, 8, '#9a5f30'); box(tdx + 2, tdy, 56, 16, '#7a4a24'); box(tdx + 36, tdy + 3, 18, 5, '#8a5a2e'); box(tdx + 36, tdy + 9, 18, 5, '#8a5a2e'); rect(tdx + 44, tdy + 5, 3, 1, '#e9c46a'); rect(tdx + 44, tdy + 11, 3, 1, '#e9c46a');
-      disc(tdx + 8, tdy - 11, 3, '#e63946'); rect(tdx + 8, tdy - 15, 1, 2, '#5c4033'); rect(tdx + 9, tdy - 15, 2, 1, '#5aac5e');
-      box(tdx + 16, tdy - 12, 14, 4, '#3a86ff'); box(tdx + 17, tdy - 15, 12, 3, '#e9c46a'); box(tdx + 33, tdy - 14, 5, 6, '#59607a'); rect(tdx + 34, tdy - 17, 1, 3, '#e63946'); rect(tdx + 36, tdy - 16, 1, 2, '#2a5ab8');
-      rect(tdx + 50, tdy - 20, 1, 12, '#2b2d42'); box(tdx + 46, tdy - 24, 9, 5, '#2a9d5a'); cx.save(); cx.globalAlpha = .15; cx.fillStyle = '#fff2b0'; cx.beginPath(); cx.moveTo(tdx + 47, tdy - 19); cx.lineTo(tdx + 54, tdy - 19); cx.lineTo(tdx + 60, tdy - 8); cx.lineTo(tdx + 41, tdy - 8); cx.fill(); cx.restore();
+    if (tdx + 60 < W - 44) {
+      box(tdx, tdy - 7, 60, 7, '#c8a878'); rect(tdx + 3, tdy, 2, 16, '#3a5a8a'); rect(tdx + 55, tdy, 2, 16, '#3a5a8a'); box(tdx + 8, tdy, 44, 9, '#a8885a');
+      disc(tdx + 8, tdy - 10, 3, '#e63946'); rect(tdx + 8, tdy - 14, 1, 2, '#5c4033'); box(tdx + 16, tdy - 11, 14, 4, '#3a86ff'); box(tdx + 17, tdy - 14, 12, 3, '#e9c46a'); box(tdx + 34, tdy - 13, 5, 6, '#59607a'); rect(tdx + 35, tdy - 16, 1, 3, '#e63946');
+      box(tdx + 44, tdy - 12, 12, 5, '#ffffff'); rect(tdx + 45, tdy - 11, 10, 1, '#2a5ab8'); // buku kehadiran
     }
-    // bookshelf with a spinning globe and a big potted plant, in the right corner (the cikgu stands on the left)
-    const bsx = W - 40, bsy = floorY + 2;
+    // right corner: grey steel cupboard, blue dustbin, penyapu lidi leaning on the wall
     if (W > 200) {
-      box(bsx, bsy, 34, 34, '#7a4a24'); for (let s = 0; s < 3; s++) { rect(bsx + 2, bsy + 3 + s * 11, 30, 9, '#4a2e18'); for (let b = 0; b < 7; b++) { const hgt = 6 + hsh(s, b) * 3; rect(bsx + 3 + b * 4, bsy + 12 + s * 11 - hgt, 3, hgt, ['#e63946', '#3a86ff', '#ffd23f', '#2a9d5a', '#c49cff', '#ff9f1c', '#f4f4f0'][(b + s * 2) % 7]); } }
-      const gx = bsx + 17, gy = bsy - 7; rect(gx - 1, gy + 5, 3, 3, '#c9a040'); disc(gx, gy, 6, '#3a86ff'); for (let k = 0; k < 3; k++) { const lx = ((t * 6 + k * 5) % 12) - 6; if (Math.abs(lx) < 6) rect(gx + lx, gy - 4 + k * 3, 3, 2, '#4f9a52'); } rect(gx - 2, gy - 4, 2, 1, 'rgba(255,255,255,.6)');
+      const sx = W - 38, sy = floorY - 18; box(sx, sy, 30, 40, '#8d99ae'); rect(sx + 15, sy + 2, 1, 36, '#6a7080'); rect(sx + 12, sy + 16, 2, 5, '#e8ecf1'); rect(sx + 17, sy + 16, 2, 5, '#e8ecf1'); for (let k = 0; k < 3; k++) rect(sx + 3, sy + 4 + k * 3, 9, 1, '#6a7080');
+      const dx = W - 30, dy = floorY + 30; box(dx, dy, 14, 14, '#2a6ab8'); rect(dx - 1, dy, 16, 2, '#3a86ff'); rect(dx + 3, dy - 2, 3, 2, '#e8ecf1');
+      const lx = W - 46; rect(lx, floorY - 10, 1, 30, '#c9a060'); for (let k = 0; k < 9; k++) rect(lx - 4 + k, floorY + 20, 1, 10 + (k % 3), '#d8b478'); rect(lx - 4, floorY + 20, 9, 2, '#8a5a2e');
     }
-    const px0 = W - 22, py0 = floorY + 52;
-    if (W > 200 && py0 + 12 < H) {
-      box(px0 - 8, py0, 16, 12, '#c0583a'); rect(px0 - 9, py0, 18, 2, '#d9714f');
-      for (let k = 0; k < 7; k++) { const a = -2.6 + k * .55 + Math.sin(t * 1.4 + k) * .08, len = 14 + (k % 3) * 4; for (let i = 0; i < len; i++) rect(px0 + Math.cos(a) * i, py0 - 2 + Math.sin(a) * i, i > len * .4 ? 3 : 1, i > len * .4 ? 2 : 1, i > len * .4 ? (k % 2 ? '#3f8a46' : '#4f9a52') : '#3f7a2e'); }
-    }
-    // sleeping cat on the rug's corner: breathing body, flicking tail, floating z's
+    // the school cat, asleep near the back desks
     if (L.desks.length && !calmCat) {
-      const d = L.desks[L.desks.length - 1], z = L.z, cxp = Math.min(W - 26, d.x + 60 * z), cyp = d.y + 26 * z, br = Math.sin(t * 2) * .6;
-      cx.fillStyle = 'rgba(40,20,8,.25)'; cx.fillRect(Math.round(cxp - 11), Math.round(cyp + 4), 22, 2);
-      for (let dy = -4; dy <= 4; dy++) { const w = Math.round(Math.sqrt(16 - dy * dy * .9) * 2.6 + br); rect(cxp - w, cyp + dy * .8, w * 2, 1, dy % 2 ? '#f0a050' : '#e08a3a'); }
-      disc(cxp - 9, cyp - 2, 4, '#f0a050'); rect(cxp - 12, cyp - 6, 2, 2, '#e08a3a'); rect(cxp - 7, cyp - 6, 2, 2, '#e08a3a'); rect(cxp - 11, cyp - 2, 2, 1, '#5a3a1e'); rect(cxp - 8, cyp - 2, 2, 1, '#5a3a1e');
+      const d = L.desks[L.desks.length - 1], z = L.z, cxp = Math.min(W - 56, d.x + 58 * z), cyp = d.y + 24 * z, br = Math.sin(t * 2) * .6;
+      cx.fillStyle = 'rgba(40,40,30,.22)'; cx.fillRect(Math.round(cxp - 11), Math.round(cyp + 4), 22, 2);
+      for (let dy = -4; dy <= 4; dy++) { const w = Math.round(Math.sqrt(16 - dy * dy * .9) * 2.6 + br); rect(cxp - w, cyp + dy * .8, w * 2, 1, dy % 2 ? '#f4f1e8' : '#e9e4d6'); }
+      rect(cxp - 4, cyp - 3, 6, 3, '#e08a3a'); rect(cxp + 3, cyp, 4, 2, '#2b2d42'); // calico patches
+      disc(cxp - 9, cyp - 2, 4, '#f4f1e8'); rect(cxp - 12, cyp - 6, 2, 2, '#e08a3a'); rect(cxp - 7, cyp - 6, 2, 2, '#2b2d42'); rect(cxp - 11, cyp - 2, 2, 1, '#5a3a1e'); rect(cxp - 8, cyp - 2, 2, 1, '#5a3a1e');
       const ta = Math.sin(t * 1.7) * .5; for (let i = 0; i < 8; i++) rect(cxp + 9 + Math.cos(ta + i * .15) * i, cyp + 1 - Math.sin(ta + i * .15) * i * .5, 2, 2, '#e08a3a');
       for (let k = 0; k < 2; k++) { const ph = (t * .4 + k * .5) % 1; text('z', cxp - 6 + ph * 8, cyp - 10 - ph * 14, `rgba(255,255,255,${1 - ph})`, 6 + k); }
     }
   }
   const calmCat = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  function desk(x, y, z) { // wooden school desk with a pencil groove, drawer front and metal legs
+  function desk(x, y, z) { // Malaysian school desk: laminated top, blue steel tube frame, book tray
     const r = (a, b, w, h, c) => rect(x + a * z, y + b * z, w * z, h * z, c);
-    r(-22, 6, 2, 17, '#6a7080'); r(20, 6, 2, 17, '#6a7080'); r(-22, 6, 2, 1, '#9aa2b0'); r(20, 6, 2, 1, '#9aa2b0');
-    r(-25, 0, 50, 6, '#d39a5c'); r(-25, 0, 50, 1, '#f0c48a'); r(-25, 5, 50, 1, '#a8703f'); r(-18, 2, 14, 1, '#b57e46');
-    r(-23, 6, 46, 8, '#a8703f'); r(-23, 13, 46, 1, '#7a4e2a'); r(-6, 8, 12, 3, '#8a5a32'); r(-2, 9, 4, 1, '#e9c46a');
+    r(-22, 5, 2, 18, '#2a5a9a'); r(20, 5, 2, 18, '#2a5a9a'); r(-22, 5, 2, 1, '#5a8acf'); r(20, 5, 2, 1, '#5a8acf'); r(-22, 18, 44, 1, '#2a5a9a');
+    r(-25, 0, 50, 5, '#e4cfa0'); r(-25, 0, 50, 1, '#f6e8c4'); r(-25, 4, 50, 1, '#b89a68');
+    r(-21, 5, 42, 5, '#3a6aaa'); r(-21, 9, 42, 1, '#24467a'); // tray under the top
     r(10, -2, 8, 2, '#f4f1e8'); r(10, -2, 8, 1, '#ffffff'); r(12, -3, 1, 1, '#2a5ab8');
   }
 
