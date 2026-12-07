@@ -332,7 +332,7 @@ textarea{width:100%;min-height:110px;background:var(--chalk);color:var(--ink);bo
 .psetup .sheetp .gstat{margin:6px 12px 0;line-height:1.6;color:var(--yel)}
 .psetup .sheetp .btn,.psetup #rd{display:block;width:calc(100% - 24px);margin:10px 12px 12px}
 /* On tall screens the room sits low: the board moves down so there is less empty floor */
-.inparty .cboard{top:max(64px,calc(100vh - 880px))}
+.inparty .cboard{top:clamp(64px,calc(100vh - 880px),200px)}
 /* Lobby settings: one summary line for everyone, a neat sheet for the monitor */
 .psetup .sp-set{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 12px 0}.psetup .sp-set .sp-note{margin:0;flex:1 1 220px}
 .psetup .sp-set .btn{display:inline-flex!important;align-items:center;gap:6px;width:auto!important;margin:0!important}.psetup .sp-set svg{width:14px;height:14px}

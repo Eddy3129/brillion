@@ -86,7 +86,7 @@ const Classroom = (() => {
     for (let i = 0; i < 40; i++) rect(hsh(i, 3) * W, by + 4 + hsh(i, 4) * (band - 6), 2, 1, '#8ab6cc'); // scuffs
     rect(0, floorY - 3, W, 3, '#5a6478');
     // wall zones either side of the board: windows, flags, Rukun Negara, timetable, clock, notice board
-    const ceil = Math.round(Math.max(0, bt.t - 34) * .4), top = ceil > 8 ? ceil + 12 : Math.max(10, bt.t + 4), wh = Math.max(16, by - top - 10); // windows run from below the ceiling to the band
+    const ceil = bt.t > 36 ? Math.round(Math.min(22, Math.max(10, bt.t * .3))) : 0, top = ceil > 8 ? ceil + 12 : Math.max(10, bt.t + 4), wh = Math.max(16, Math.min(by - top - 10, 90)); // windows run from below the ceiling toward the band, never giant
     [[4, bt.l - 6], [bt.r + 6, W - 4]].forEach(([a, b], side) => {
       const zw = b - a; if (zw < 34) return;
       const ww = Math.min(zw - 26, 66), wx = side ? b - ww - 8 : a + 8;
