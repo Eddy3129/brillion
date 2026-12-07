@@ -742,7 +742,7 @@ function settings(focus) {
 function profile() {
   stop(); redraw = profile; top(); sky('short');
   if (home.fresh !== false) calmScene(P().bestAlt); home.fresh = false;
-  const p = P(), ids = Object.keys(S.profiles), st = streaks(p.days);
+  const p = P(), st = streaks(p.days);
   const all = Object.values(p.q), answered = all.reduce((t, x) => t + x.n, 0), right = all.reduce((t, x) => t + x.r, 0);
   const acc = answered ? Math.round(right / answered * 100) : 0;
   const since = new Date(p.joined + 'T00:00').toLocaleDateString(S.lang === 'en' ? 'en-GB' : 'ms-MY', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -757,7 +757,7 @@ function profile() {
     return `<li><img class="px" src="${teacher(sb)}" alt=""><b>${subName(sb)}</b><span class="bar"><i style="width:${pool.length ? seen.length / pool.length * 100 : 0}%"></i></span>
       <small>${seen.length}/${pool.length} ${L('dilihat', 'seen')} · ${n ? Math.round(r / n * 100) : 0}% ${L('betul', 'right')}</small></li>`;
   }).join('');
-  app.innerHTML = `<div class="setgrid"><section class="panel"><div class="ph"><span>${L('PROFIL', 'PROFILE')}</span><span>${L('Dalam pelayar ini', 'This browser only')}</span></div><div class="pb">
+  app.innerHTML = `<div class="profwrap"><section class="panel"><div class="ph"><span>${L('PROFIL', 'PROFILE')}</span><span>${L('Dalam pelayar ini', 'This browser only')}</span></div><div class="pb">
     <div class="who"><img class="px" src="${avatar(S.pav | 0)}" alt=""><div><form id="rn" class="rn"><input id="rni" maxlength="14" value="${esc(p.name)}" aria-label="${L('Nama', 'Name')}"><button class="btn small">${L('Simpan', 'Save')}</button></form>
       <p class="dim">${rank(p.xp)} · ${L('Sejak', 'Joined')} ${since}</p></div></div>
     <div class="tiles ptiles">
@@ -769,23 +769,8 @@ function profile() {
       ${tile('XP', p.xp, rank(p.xp))}
     </div>
     <div class="label">${L('AKTIVITI 12 MINGGU', 'LAST 12 WEEKS')}</div><div class="cal" aria-label="${L('Aktiviti harian', 'Daily activity')}">${cal}</div>
-    <div class="label">${L('MENGIKUT SUBJEK', 'BY SUBJECT')}</div><ul class="subp">${subs}</ul></div></section>
-    <div class="setside"><section class="panel"><div class="ph"><span>${L('TUKAR PROFIL', 'SWITCH PROFILE')}</span></div><div class="pb">
-    <ul class="list">${ids.map(id => { const o = S.profiles[id]; return `<li class="row" style="justify-content:space-between"><span><b>${esc(o.name)}</b> · ${o.xp} XP</span><span class="row">${id === S.cur ? `<span class="dim">${L('Aktif', 'Active')}</span>` : `<button class="btn small" data-use="${id}">${L('Guna', 'Use')}</button>`}${ids.length > 1 ? `<button class="btn ghost small" data-del="${id}">${L('Padam', 'Delete')}</button>` : ''}</span></li>`; }).join('')}</ul>
-    <form class="setup-row" id="nf"><input id="nn" maxlength="14" placeholder="${L('Nama profil baru', 'New profile name')}" aria-label="${L('Nama profil baru', 'New profile name')}"><button class="btn small">${L('Tambah', 'Add')}</button></form></div></section></div></div>`;
+    <div class="label">${L('MENGIKUT SUBJEK', 'BY SUBJECT')}</div><ul class="subp">${subs}</ul></div></section></div>`;
   $('#rn').onsubmit = e => { e.preventDefault(); const v = $('#rni').value.trim(); if (v) { p.name = v; save(); Sound.click(); profile(); } };
-  app.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { S.cur = b.dataset.use; save(); home.fresh = true; profile(); });
-  app.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-    if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = L('Tekan lagi untuk padam', 'Tap again to delete'); return; }
-    delete S.profiles[b.dataset.del];
-    if (!S.profiles[S.cur]) S.cur = Object.keys(S.profiles)[0];
-    save(); profile();
-  });
-  $('#nf').onsubmit = e => {
-    e.preventDefault();
-    const name = $('#nn').value.trim(); if (!name) return;
-    const id = 'p' + Date.now(); S.profiles[id] = newProfile(name); S.cur = id; save(); profile();
-  };
 }
 
 document.documentElement.lang = S.lang;
