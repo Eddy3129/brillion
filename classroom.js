@@ -80,13 +80,13 @@ const Classroom = (() => {
   function room(W, H, t, L) {
     const { bt, floorY } = L, band = Math.max(12, Math.min(30, Math.round(floorY * .26)));
     // two-tone painted wall (cream over a pale blue dado band), as in standard JKR classrooms
-    rect(0, 0, W, floorY, '#f3ecd2'); rect(0, 0, W, 3, '#ffffff'); rect(0, 3, W, 1, '#d9d2bc');
+    rect(0, 0, W, floorY, '#f3ecd2');
     for (let i = 0; i < 90; i++) rect(hsh(i, 1) * W, hsh(i, 2) * (floorY - band), 1, 1, '#e8e0c2'); // paint texture
     const by = floorY - band; rect(0, by, W, band, '#9cc6dc'); rect(0, by, W, 2, '#2e5a7a'); rect(0, by + 2, W, 1, '#c4e0ee');
     for (let i = 0; i < 40; i++) rect(hsh(i, 3) * W, by + 4 + hsh(i, 4) * (band - 6), 2, 1, '#8ab6cc'); // scuffs
     rect(0, floorY - 3, W, 3, '#5a6478');
     // wall zones either side of the board: windows, flags, Rukun Negara, timetable, clock, notice board
-    const top = Math.max(10, bt.t + 4), wh = Math.max(16, by - top - 10);
+    const ceil = Math.max(0, bt.t - 34), top = ceil > 8 ? ceil + 12 : Math.max(10, bt.t + 4), wh = Math.max(16, by - top - 10); // windows run from below the ceiling to the band
     [[4, bt.l - 6], [bt.r + 6, W - 4]].forEach(([a, b], side) => {
       const zw = b - a; if (zw < 34) return;
       const ww = Math.min(zw - 26, 66), wx = side ? b - ww - 8 : a + 8;
@@ -108,7 +108,10 @@ const Classroom = (() => {
         }
       }
     });
-    fan(Math.round(W * .3), Math.max(8, Math.round(top * .6)), t); fan(Math.round(W * .7), Math.max(8, Math.round(top * .6)), t + .5);
+    // white ceiling with tube lights above the wall when the room sits low on a tall screen
+    if (ceil > 8) { rect(0, 0, W, ceil, '#f4f4ee'); rect(0, ceil - 2, W, 2, '#d9d6c8'); rect(0, ceil, W, 2, '#c9c5b2');
+      for (const lx of [W * .2, W * .5, W * .8]) { rect(lx - 16, ceil * .45, 32, 3, '#ffffff'); rect(lx - 16, ceil * .45 + 3, 32, 1, '#c9cfd8'); cx.save(); cx.globalAlpha = .08; cx.fillStyle = '#ffffff'; cx.fillRect(Math.round(lx - 30), Math.round(ceil * .45), 60, Math.round(ceil * .55)); cx.restore(); } }
+    fan(Math.round(W * .3), Math.max(8, Math.round(ceil + (top - ceil) * .5)), t); fan(Math.round(W * .7), Math.max(8, Math.round(ceil + (top - ceil) * .5)), t + .5);
     // floor: grey cement, trowel texture, slab joints, worn path between the desks
     rect(0, floorY, W, H - floorY, '#b4b2a9');
     for (let i = 0; i < 260; i++) { const k = hsh(i, 9); rect(hsh(i, 5) * W, floorY + hsh(i, 6) * (H - floorY), k > .5 ? 2 : 1, 1, k > .7 ? '#a6a49b' : '#c2c0b7'); }

@@ -657,7 +657,7 @@ function joinRoom(code, name, av) {
       $('#ov').innerHTML = `<div class="cboard" id="board"><div class="cbh"><span>${L('KOD KELAS', 'CLASS CODE')}</span><span>${s.players.length}/6</span></div>
           <div class="row" style="gap:18px;align-items:center"><p class="chalk ccode">${code}</p><button class="btn small" id="cp">${L('Salin pautan', 'Copy link')}</button></div>
           <p class="dim" style="margin:4px 0 0">${L('Kongsi kod atau pautan. Kawan tekan "Masuk Kelas".', 'Share the code or link. Friends tap "Attend Class".')}</p></div>
-        <div class="dock nb" id="dock"><div class="sheetp">
+        <div class="dock psetup" id="dock"><div class="sheetp">
           <div class="sp-head"><span id="who">${L('KEDATANGAN', 'ATTENDANCE')} · ${s.players.length}/6</span><button class="bk-x" id="menu">${L('Keluar', 'Leave')}</button></div>
           <ol class="register">${s.players.map(p => `<li class="${p.ready ? 'ok' : ''}"><span class="rn">${esc(p.name)}${p.pid === s.host ? ` <i>${L('ketua', 'monitor')}</i>` : ''}${p.pid === n.me ? ` <i>${L('anda', 'you')}</i>` : ''}</span><span class="rs">${p.ready ? '✓ ' + L('Hadir', 'Present') : '—'}</span></li>`).join('')}</ol>
           ${host ? `<p class="sp-note">${L('Subjek', 'Subject')}: <b>${esc(S.sub === 'all' ? L('Semua', 'All') : subName(SUB[S.sub]))}</b> · ${L('Sumbu', 'Fuse')} ${S.set.party}–${S.set.party * 2} s${S.set.strict ? ' · ' + L('makin ketat', 'stricter each round') : ''}</p>` : ''}

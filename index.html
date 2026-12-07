@@ -318,6 +318,19 @@ textarea{width:100%;min-height:110px;background:var(--chalk);color:var(--ink);bo
   .sheetp{padding:4px 10px 8px 38px;background:linear-gradient(90deg,transparent 28px,#e63946 28px,#e63946 30px,transparent 30px),repeating-linear-gradient(#fffdf3 0 25px,#b8cde8 25px 26px)}
   .sp-head{height:26px}.register li{height:26px;font-size:17px}.register li::before{left:-26px}.sp-note,.sheetp .gstat{line-height:26px;font-size:13px}.sheetp #rd{margin-top:4px}#rd{font-size:13px;letter-spacing:.02em;padding:6px 8px}.book{padding:8px 10px 12px 24px}.book::before{width:12px}.bk-f input{font-size:19px}.bk-row .btn.small{padding:6px 8px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Lobby register: same panel as the setup screen (green header, dark rows), readable at a glance */
+.psetup .sheetp{padding:0;background:none;border:0;box-shadow:none;color:var(--chalk)}
+.psetup .sp-head{height:auto;padding:8px 12px;background:var(--sign);border-bottom:3px solid var(--chalk);color:var(--chalk);font-size:13px;letter-spacing:.14em}
+.psetup .register{display:grid;gap:6px;padding:10px 12px 0}
+.psetup .register li{height:auto;min-height:38px;padding:6px 10px 6px 38px;background:#0c1119;box-shadow:inset 0 0 0 2px #2a3547;font:700 15px Silkscreen,monospace;letter-spacing:.04em;color:var(--chalk)}
+.psetup .register li::before{left:10px;font-size:13px;color:var(--yel)}
+.psetup .register li.ok{box-shadow:inset 4px 0 0 var(--ok),inset 0 0 0 2px #2a3547}
+.psetup .register .rs{font-size:12px;color:var(--dim)}.psetup .register li.ok .rs{color:var(--ok)}
+.psetup .sp-note{margin:8px 12px 0;line-height:1.5;font-size:14px;color:var(--dim)}.psetup .sp-note b{color:var(--chalk)}
+.psetup .sheetp .gstat{margin:6px 12px 0;line-height:1.6;color:var(--yel)}
+.psetup .sheetp .btn,.psetup #rd{display:block;width:calc(100% - 24px);margin:10px 12px 12px}
+/* On tall screens the room sits low: the board moves down so there is less empty floor */
+.inparty .cboard{top:max(64px,calc(100vh - 760px))}
 </style>
 </head>
 <body>
