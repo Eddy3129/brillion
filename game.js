@@ -34,6 +34,7 @@ function migrate(d) {
   // ponytail: v1 is the only format. When VER bumps, add steps here: if (d.v === 1) { ...; d.v = 2 }
   const f = fresh();
   for (const k of ['lang', 'sub', 'diff', 'pav', 'mute', 'set', 'bag']) d[k] ??= f[k];
+  if (!d.langPicked) d.lang = 'en'; // English is the default; only a language the player picked themselves is kept
   for (const k in DEFAULT_SET) d.set[k] ??= DEFAULT_SET[k];
   delete d.set.think; // answer time now comes from question difficulty
   if (!DIFF[d.diff]) d.diff = f.diff;
@@ -151,11 +152,11 @@ function setCount(left, on, T = 10) {
 let tick = null, later = null, redraw = () => {};
 const stop = () => { Scene.home = false; clearInterval(tick); clearTimeout(later); tick = later = null; document.onkeydown = null; Scene.tension(0); Scene.custom = null; $('#ov').innerHTML = ''; leaveRoom(); };
 function top() {
-  topbar.innerHTML = `<div class="langsw" role="group" aria-label="Language / Bahasa"><span class="lt">${L('BAHASA', 'LANGUAGE')}</span>${['en', 'ms'].map(l => `<button class="${S.lang === l ? 'on' : ''}" data-lang="${l}" aria-pressed="${S.lang === l}">${l === 'ms' ? 'BM' : 'EN'}</button>`).join('')}</div>
+  topbar.innerHTML = `<div class="langsw" role="group" aria-label="Language / Bahasa">${['en', 'ms'].map(l => `<button class="${S.lang === l ? 'on' : ''}" data-lang="${l}" aria-pressed="${S.lang === l}">${l === 'ms' ? 'BM' : 'EN'}</button>`).join('')}</div>
     ${net || redraw === partySetup ? `<button class="ib icon" id="hm" aria-label="${L('Laman utama', 'Home')}" title="${L('Laman utama', 'Home')}">${pix(HOME)}</button>` : (() => { const onP = redraw === profile, onS = redraw === settings, hm = L('Laman utama', 'Home'); // the open page's icon becomes Home
       return `<button class="ib icon" id="prof" aria-label="${onP ? hm : L('Profil', 'Profile')}" title="${onP ? hm : L('Profil', 'Profile')}">${pix(onP ? HOME : PERSON)}</button>
     <button class="ib icon" id="gear" aria-label="${onS ? hm : L('Tetapan', 'Settings')}" title="${onS ? hm : L('Tetapan', 'Settings')}">${pix(onS ? HOME : GEAR)}</button>`; })()}`;
-  topbar.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; Scene.lang = S.lang; document.documentElement.lang = S.lang; save(); redraw(); });
+  topbar.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; S.langPicked = true; Scene.lang = S.lang; document.documentElement.lang = S.lang; save(); redraw(); });
   if (net || redraw === partySetup) $('#hm').onclick = home; // leaving a room through Home also disconnects (stop -> leaveRoom)
   else { $('#prof').onclick = () => redraw === profile ? home() : profile(); $('#gear').onclick = () => redraw === settings ? home() : settings(); }
 }
