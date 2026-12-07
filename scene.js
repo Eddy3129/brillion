@@ -271,6 +271,14 @@ const Scene = (() => {
     if (sq > .6) disc(x, y + 1, Math.max(1, Math.round(r * .4)), dark(c, .25));
   }
   const heartBeat = () => { const ph = (t * 70) % 110 / 110; return Math.max(0, 1 - Math.abs(ph - .4) * 10); }; // 0..1 pulse, ~38 bpm on screen
+  function hand(x, y, c) { // ochre hand stencil: sprayed halo, the hand left in rock colour
+    glow(x + 2, y + 2, 5, c, .55); const r = '#a49c8e'; rect(x, y + 2, 4, 4, r); for (let k = 0; k < 4; k++) rect(x + k, y - (k === 1 || k === 2 ? 2 : 1), 1, 3, r); rect(x - 1, y + 3, 1, 2, r);
+  }
+  function bigFlag(x, y) { // Jalur Gemilang 28x14, waving
+    const wv = i => Math.round(Math.sin(t * 4 - i * .35) * 2);
+    for (let i = 0; i < 28; i++) for (let j = 0; j < 14; j++) rect(x + i, y + j + wv(i), 1, 1, i < 14 && j < 8 ? '#1d3a8a' : j % 2 ? '#f4f4f0' : '#d62828');
+    const w = wv(6); disc(x + 5, y + 4 + w, 3, '#ffd23f'); disc(x + 6, y + 4 + w, 3, '#1d3a8a'); rect(x + 10, y + 2 + wv(10), 1, 5, '#ffd23f'); rect(x + 8, y + 4 + wv(10), 5, 1, '#ffd23f'); rect(x + 9, y + 3 + wv(10), 3, 3, '#ffd23f');
+  }
   // A lit block: highlight on the left edge and top, shadow on the right edge (light from the upper left).
   function blk(x, y, w, h, c) { rect(x, y, w, h, c); rect(x, y, Math.max(1, w * .18), h, lite(c, .35)); rect(x + w - Math.max(1, w * .22), y, Math.max(1, w * .22), h, dark(c, .3)); rect(x, y, w, 1, lite(c, .55)); }
   const ridgeFill = (hy, sc, f, amp, off, col, a = .011, top) => { for (let x = 0; x < W; x++) { const y = hy - off - ridge(x + sc * f, a, a * 2.4, a * 5.6) * amp; rect(x, y, 1, hy - y, col); if (top) rect(x, y, 1, 1, top); } };
@@ -283,125 +291,162 @@ const Scene = (() => {
 
   const THEMES = {
     sejarah: [
-      { at: 0, ms: 'Zaman Prasejarah', en: 'Prehistoric Age', top: '#8db4d6', bot: '#f2d6a2',
-        far(hy, sc) { // limestone karst towers like Gua Niah, fading into haze
-          for (const [f, amp, off, k, a] of [[.08, 26, 52, .55, .02], [.16, 20, 34, .35, .028]]) for (let x = 0; x < W; x++) {
-            const wx = x + sc * f, h = Math.max(0, ridge(wx, a, a * 2.1, a * 4.7)) * amp * 1.6, y = hy - off - h;
-            rect(x, y, 1, hy - y, fogc('#7f8f86', k)); if (h > 4 && (wx | 0) % 7 === 0) rect(x, y + 3, 1, h * .6, fogc('#5e6e66', k)); // vertical rock streaks
+      { at: 0, ms: 'Zaman Prasejarah', en: 'Prehistoric Age', top: '#6f86c0', bot: '#ffcf9e', dusk: true,
+        // Dawn over limestone karst (Gua Niah, Lenggong): towers fading into mist, a firelit cave with hand stencils.
+        far(hy, sc) {
+          for (const [f, off, col, fog, step] of [[.03, 26, '#8a90b0', .55, 44], [.07, 12, '#6a7a8a', .32, 36], [.13, 2, '#4a6a5a', .12, 30]]) {
+            const s = sc * f, i0 = Math.floor(s / step) - 1;
+            for (let i = i0; i * step - s < W + step; i++) { const h = hs(i * 5 + off); if (h < .18) continue;
+              const x = Math.round(i * step - s), w = 14 + Math.round(h * 12), th = Math.min(hy - 8, 26 + Math.round(h * 40) + off), y = hy - th;
+              for (let j = 0; j < th; j++) { const ww = Math.round(w * (.55 + .45 * Math.sin(Math.min(1, j / th * 4) * 1.57)) + Math.sin(j * .3 + i)); // rounded top, steep sides
+                rect(x - ww / 2, y + j, ww, 1, fogc(col, fog)); rect(x - ww / 2, y + j, 2, 1, fogc(lite(col, .35), fog)); rect(x + ww / 2 - 3, y + j, 3, 1, fogc(dark(col, .3), fog)); if ((j + i) % 9 === 0) rect(x - 2 + (i % 3), y + j, 1, 4, fogc(dark(col, .2), fog)); }
+              for (let k = 0; k < 4; k++) disc(x - w * .3 + k * w * .2, y + 2, 3 + (k & 1), fogc('#4a8a4a', fog + .05)); }
+            { const g = cx.globalAlpha; cx.globalAlpha = g * .22; rect(-10, hy - off - 6, W + 20, 5, '#fff4e0'); cx.globalAlpha = g; } // soft mist band
           }
-          ridgeFill(hy, sc, .3, 6, 10, '#4f7a4a', .03, '#6f9a5a');
-          eachX(180, sc * .3, 70, x => { // cave mouth with firelight inside
-            disc(x + 30, hy - 40, 26, '#8c8a7a'); rect(x + 4, hy - 40, 52, 40, '#8c8a7a'); rect(x + 4, hy - 40, 8, 40, lite('#8c8a7a', .3)); rect(x + 48, hy - 40, 8, 40, dark('#8c8a7a', .35));
-            disc(x + 30, hy - 14, 13, '#1c1612'); rect(x + 17, hy - 14, 26, 14, '#1c1612');
-            const fl = .5 + .5 * Math.sin(t * 9) * Math.sin(t * 13); cx.globalAlpha *= .5 + fl * .4; disc(x + 30, hy - 6, 7, '#ff9f1c'); cx.globalAlpha /= .5 + fl * .4;
-            for (const [px, py, c] of [[22, 30, '#b5502f'], [36, 34, '#b5502f'], [28, 26, '#e9c46a']]) rect(x + px, hy - py, 3, 2, c); // ochre cave paintings
+        },
+        mid(hy, sc) {
+          eachX(200, sc * .38, 130, x => { const c0 = x + 65, b = hy - 1, ch = Math.min(70, hy - 12), fl = .5 + .5 * Math.sin(t * 9) * Math.sin(t * 13);
+            for (let j = 0; j < ch; j++) { const w = Math.round(58 * (.55 + .45 * Math.min(1, j / ch * 2)) + Math.sin(j * .4) * 2); rect(c0 - w, b - ch + j, w * 2, 1, '#a49c8e'); rect(c0 - w, b - ch + j, 4, 1, '#c8c0ae'); rect(c0 + w - 6, b - ch + j, 6, 1, '#7a7268'); if (j % 7 === 3) rect(c0 - w + 8 + (j * 13) % 40, b - ch + j, 1, 5, '#8a8276'); }
+            for (let k = 0; k < 7; k++) ball(c0 - 30 + k * 10, b - ch + 1 + (k & 1), 4 + (k % 3), '#4f8a3e', '#1f3a18'); // jungle on the cliff top
+            glow(c0, b - 12, 22, '#ff9a3a', .18 + fl * .12);
+            disc(c0, b - 16, 16, '#2a1a12'); rect(c0 - 16, b - 16, 32, 16, '#2a1a12'); disc(c0, b - 14, 13, '#4a2a18'); rect(c0 - 13, b - 14, 26, 14, '#4a2a18'); disc(c0, b - 12, 10, '#24140c'); rect(c0 - 10, b - 12, 20, 12, '#24140c'); // cave mouth, firelit rim
+            for (let k = 0; k < 7; k++) rect(c0 - 12 + k * 4, b - 30 + (k % 2), 2, 3 + (k * 5) % 4, '#8a8276'); // stalactites
+            disc(c0, b - 3, 3 + Math.round(fl), '#ff9f1c'); disc(c0, b - 4, 2, '#ffd23f'); rect(c0, b - 8 - Math.round(fl * 2), 1, 2, '#fff3a3'); // fire
+            for (const s of [-1, 1]) { rect(c0 + s * 7 - 1, b - 6, 3, 5, '#1b1008'); disc(c0 + s * 7, b - 8, 2, '#1b1008'); } // people by the fire
+            for (const [hx, hy2, c] of [[-40, 26, '#c8603a'], [-28, 34, '#b84a30'], [30, 30, '#c8603a'], [42, 22, '#d8804a']]) hand(c0 + hx, b - ch + hy2, c); // hand stencils
           });
         },
         props(ry, sc, p, x) {
-          if (p.k < .3) { // campfire with smoke
-            for (let i = 0; i < 5; i++) rect(x + 2 + i * 3, ry - 3 + (i % 2), 4, 2, '#5c4033');
-            const f = Math.sin(t * 14 + p.k * 9); disc(x + 9, ry - 6, 3 + (f > 0 ? 1 : 0), '#ff9f1c'); disc(x + 9, ry - 7, 2, '#ffd23f'); rect(x + 9, ry - 11 - (f > 0 ? 1 : 0), 1, 2, '#fff3a3');
-            for (let k = 0; k < 4; k++) { const age = (t * .5 + k / 4) % 1; dith(x + 8 + age * 6, ry - 14 - age * 22, 3 + age * 3, 3, mix('#9a9aa8', HZ, age)); }
-          } else if (p.k < .65) { // batu hidup (menhirs)
-            for (const [dx, h] of [[0, 18], [9, 26], [18, 14]]) { blk(x + dx, ry - h, 6, h, '#8d8f86'); rect(x + dx + 1, ry - h - 1, 4, 1, '#a9ab9f'); }
-          } else { // tree fern
-            rect(x + 9, ry - 20, 2, 20, '#5c4033');
-            for (const s of [-1, 1]) for (let k = 0; k < 10; k++) rect(x + 10 + s * k, ry - 20 + (k * k) / 12, 1, 2, k % 2 ? '#2f8a4e' : '#3fae62');
-          }
+          if (p.k < .3) { for (let i = 0; i < 5; i++) rect(x + 2 + i * 3, ry - 3 + (i % 2), 4, 2, i % 2 ? '#5c4033' : '#7a5838'); // campfire, sparks rising
+            const f = Math.sin(t * 14 + p.k * 9); glow(x + 9, ry - 6, 8, '#ff9a3a', .2); disc(x + 9, ry - 6, 3 + (f > 0 ? 1 : 0), '#ff7a1c'); disc(x + 9, ry - 7, 2, '#ffd23f'); rect(x + 9, ry - 11 - (f > 0 ? 1 : 0), 1, 2, '#fff3a3');
+            for (let k = 0; k < 5; k++) { const age = (t * .7 + k / 5) % 1; rect(x + 9 + Math.sin(age * 9 + k) * 3, ry - 10 - age * 24, 1, 1, mix('#ffd23f', '#ff5a1c', age)); } }
+          else if (p.k < .6) { for (const [dx, h] of [[0, 18], [9, 26], [18, 14]]) { blk(x + dx, ry - h, 7, h, '#8d8f86'); rect(x + dx + 1, ry - h - 1, 5, 1, '#b4b6aa'); dith(x + dx, ry - 6, 7, 6, '#5f7a4a', dx & 1); } } // batu hidup with moss
+          else if (p.k < .8) { blk(x + 3, ry - 6, 14, 6, '#7a7468'); pill(x + 6, ry - 11, 8, 5, '#a89a86', '#3a342c'); rect(x + 8, ry - 10, 1, 3, '#d8ccb8'); } // stone hand-axe on a rock
+          else { rect(x + 9, ry - 20, 2, 20, '#5c4033'); for (const s of [-1, 1]) for (let k = 0; k < 10; k++) rect(x + 10 + s * k, ry - 20 + (k * k) / 12, 1, 2, k % 2 ? '#2f8a4e' : '#4fbe72'); } // tree fern
         } },
-      { at: 2000, ms: 'Tamadun Awal', en: 'Early Civilisations', top: '#5fa8de', bot: '#f7deac',
+      { at: 2000, ms: 'Tamadun Awal', en: 'Early Civilisations', top: '#2f7fd0', bot: '#ffe2a6',
+        // Bronze Age noon: the Giza pyramids in heat haze, a ziggurat of Ur, palms, camels, an obelisk.
         far(hy, sc) {
-          ridgeFill(hy, sc, .06, 8, 12, fogc('#e2b874', .45), .012);
-          eachX(60, sc * .12, 220, x => { tri(x + 50, hy - 12, 70, 140, fogc('#e0b56b', .3)); tri(x + 150, hy - 12, 46, 92, fogc('#e0b56b', .4)); for (let k = 8; k < 66; k += 6) rect(x + 50 - 70 * (1 - k / 70), hy - 12 - k, 140 * (1 - k / 70), 1, fogc('#c99a52', .3)); });
-          eachX(400, sc * .22, 120, x => { // ziggurat: stepped tiers with a stair
-            for (let k = 0; k < 4; k++) blk(x + k * 10, hy - 18 - k * 12, 110 - k * 20, 12, fogc('#c48a4f', .15));
-            for (let k = 0; k < 46; k += 2) rect(x + 52, hy - 4 - k, 6, 1, '#e8c08a');
+          rays(hy, sc, '#fff6d8', .08);
+          eachX(60, sc * .08, 240, x => { for (const [px, h, fog] of [[60, 64, .5], [150, 50, .42], [208, 30, .34]]) { const H = Math.min(h, hy - 22), sh = Math.round(Math.sin(t * 3 + px) * .6);
+            for (let k = 0; k < H; k++) { const half = H - k, y = hy - 10 - k; rect(x + px - half + sh, y, half, 1, fogc(k % 4 ? '#f2c47a' : '#e0ac66', fog)); rect(x + px + sh, y, half, 1, fogc(k % 4 ? '#b07a52' : '#9a6a46', fog)); }
+            rect(x + px - 1, hy - 10 - H, 3, 2, fogc('#fff6c8', fog * .6)); } });
+          ridgeFill(hy, sc, .15, 6, 6, '#e8b870', .02, '#ffe2a8');
+        },
+        mid(hy, sc) {
+          eachX(380, sc * .3, 130, x => { const b = hy - 2, th = Math.round(Math.min(60, hy - 24) / 4);
+            for (let k = 0; k < 3; k++) { const w = 120 - k * 32, x0 = x + 5 + k * 16, y0 = b - th * (k + 1);
+              rect(x0, y0, w, th, '#c8884a'); for (let r = 3; r < th; r += 3) rect(x0, y0 + r, w, 1, '#b47642'); for (let q = x0 + 6; q < x0 + w - 6; q += 8) rect(q, y0 + 1, 2, th - 1, '#a8683a');
+              rect(x0, y0, w, 1, '#f6cc8a'); rect(x0, y0, 3, th, '#e8b070'); rect(x0 + w - 4, y0, 4, th, '#7a4a2a'); }
+            const sy = b - th * 3; blk(x + 52, sy - th, 18, th, '#ecc898'); rect(x + 52, sy - th + 2, 18, 2, '#2a6ad0'); rect(x + 58, sy - 5, 6, 5, '#3a2416'); // blue-glazed shrine
+            for (let k = 0; k < th * 3; k++) rect(x + 58, b - k, 6, 1, k % 2 ? '#f6d8a8' : '#c89860'); // great stair
+            line(x + 24, b, x + 56, b - th * 2, '#e8c090', 2); line(x + 98, b, x + 66, b - th * 2, '#e8c090', 2);
           });
-          ridgeFill(hy, sc, .3, 5, 4, '#e9c58c', .025, '#f6dcae');
         },
         props(ry, sc, p, x) {
-          if (p.k < .5) { // date palm
-            const h = 28 + p.k * 16; for (let i = 0; i < h; i++) rect(x + 9, ry - i, 3, 1, i % 3 ? '#9a6a3a' : '#7a5230');
-            for (const [dx, dy] of [[-10, 4], [-7, 7], [9, 4], [11, 7], [-4, -2], [5, -2]]) for (let k = 0; k < 9; k++) rect(x + 10 + dx * k / 9, ry - h + dy * k / 9 + k * k / 16, 2, 1, k > 5 ? '#4f8f3a' : '#3f7a2e');
-            for (const dx of [8, 11]) disc(x + dx, ry - h + 3, 1, '#b5502f');
-          } else if (p.k < .75) { // obelisk with hieroglyph marks
-            blk(x + 6, ry - 34, 8, 34, '#d8b27a'); tri(x + 10, ry - 34, 5, 8, '#f0cf8f'); for (let k = 0; k < 5; k++) rect(x + 9, ry - 30 + k * 6, 2, 2, '#8a6a3a');
-          } else { blk(x + 2, ry - 9, 9, 9, '#c06a3a'); blk(x + 13, ry - 7, 7, 7, '#a85a30'); rect(x + 4, ry - 11, 5, 2, '#c06a3a'); } // clay jars
+          if (p.k < .35) { const h = 26 + Math.round(p.k * 30); for (let i = 0; i < h; i++) rect(x + 9 + Math.round(Math.sin(i / h * 1.4) * 2), ry - i, 3, 1, i % 3 ? '#9a6a3a' : '#6a4626'); // date palm
+            const tx = x + 10 + Math.round(Math.sin(1.4) * 2); for (const [dx, dy] of [[-11, 5], [-8, 8], [10, 5], [12, 8], [-5, -3], [5, -3], [0, -4]]) for (let k = 0; k < 10; k++) rect(tx + dx * k / 10, ry - h + dy * k / 10 + k * k / 18, 2, 1, k > 6 ? '#5a9a3a' : '#3a7a2a');
+            for (const dx of [-1, 2]) ball(tx + dx, ry - h + 4, 1, '#c8603a', '#5a2010'); }
+          else if (p.k < .6) { const ph = t * 3 + p.k * 9, b = Math.round(Math.sin(ph) * .6); // camel, legs walking in place
+            for (const [lx, o] of [[5, 0], [8, 2], [14, 1], [17, 3]]) rect(x + lx + Math.round(Math.sin(ph + o) * 1.5), ry - 8, 1, 8, '#9a6a3a');
+            pill(x + 3, ry - 14 + b, 17, 7, '#d8a060', '#5a3a1a'); ball(x + 11, ry - 15 + b, 3, '#d8a060', '#5a3a1a'); line(x + 19, ry - 11 + b, x + 22, ry - 18 + b, '#c8904e', 2); pill(x + 20, ry - 20 + b, 6, 3, '#d8a060', '#5a3a1a'); rect(x + 24, ry - 19 + b, 1, 1, '#1b1b22'); }
+          else if (p.k < .8) { const h = 34; for (let i = 0; i < h; i++) { const w = Math.round(8 - i * .08); rect(x + 10 - w / 2, ry - i, w / 2, 1, '#f0cf8f'); rect(x + 10, ry - i, w / 2, 1, '#b8905a'); } // obelisk
+            tri(x + 10, ry - h, 5, 6, '#ffd860'); for (let k = 0; k < 6; k++) rect(x + 8 + (k & 1) * 2, ry - 29 + k * 5, 2, 2, '#7a5a30'); }
+          else { ball(x + 6, ry - 5, 5, '#c06a3a', '#4a1a08'); rect(x + 4, ry - 12, 4, 3, '#c06a3a'); rect(x + 1, ry - 6, 10, 1, '#1b1b22'); ball(x + 15, ry - 4, 4, '#a85a30', '#4a1a08'); } // clay jars
         } },
-      { at: 5000, ms: 'Yunani & Rom', en: 'Greece & Rome', top: '#4a9be0', bot: '#dcefff',
+      { at: 5000, ms: 'Yunani & Rom', en: 'Greece & Rome', top: '#2a78d8', bot: '#e6f4ff',
+        // Aegean blue: the Acropolis on its rock across the water, a trireme rowing, the Colosseum ahead.
         far(hy, sc) {
-          rect(0, hy - 22, W, 22, fogc('#2f7fc0', .25)); dith(0, hy - 22, W, 2, fogc('#8fc6ee', .2));
-          for (let i = 0; i < 30; i++) { const x = ((i * 61 - sc * .1) % W + W) % W; rect(x, hy - 20 + (i * 7) % 16, 3, 1, '#bfe2ff'); }
-          ridgeFill(hy - 18, sc, .1, 10, 0, fogc('#6f8f5e', .35), .02);
-          eachX(80, sc * .2, 200, x => { // Colosseum: three arcaded tiers, the broken side lower
-            const base = hy - 6;
-            for (let tier = 0; tier < 3; tier++) { const y = base - 16 * (tier + 1), w = 180 - (tier === 2 ? 60 : 0);
-              rect(x, y, w, 16, fogc('#d9b98a', .2)); rect(x, y, w, 2, fogc('#efd6ae', .15));
-              for (let ax = x + 6; ax < x + w - 8; ax += 14) { disc(ax + 4, y + 7, 4, fogc('#7a5c3e', .25)); rect(ax, y + 7, 9, 9, fogc('#7a5c3e', .25)); }
-            }
+          const sy = hy - 30;
+          eachX(100, sc * .05, 150, x => { const c0 = x + 70; for (let j = 0; j < 22; j++) { const w = Math.round(46 + j * 1.6 - (j < 4 ? (4 - j) * 6 : 0)); rect(c0 - w, sy - 22 + j, w * 2, 1, fogc(j < 3 ? '#c8b89a' : '#a89a80', .4)); } // the rock
+            rect(c0 - 22, sy - 26, 44, 4, fogc('#f4efe2', .35)); for (let k = 0; k < 9; k++) rect(c0 - 20 + k * 5, sy - 36, 2, 10, fogc('#fffaf0', .3)); rect(c0 - 22, sy - 38, 44, 2, fogc('#f4efe2', .35)); tri(c0, sy - 38, 5, 46, fogc('#fffaf0', .3)); }); // Parthenon
+          rect(-10, sy, W + 20, hy - sy, '#1e64b0'); for (let j = 0; j < 4; j++) dith(-10, sy + 2 + j * 7, W + 20, 2, j < 2 ? '#3a86d0' : '#1a56a0', j & 1);
+          for (let i = 0; i < 34; i++) { const x = wrapX(i * 61 - sc * .1 + Math.sin(t + i) * 2, 3); if (Math.sin(t * 3 + i * 1.7) > .3) rect(x, sy + 2 + (i * 7) % (hy - sy - 4), 2, 1, '#e6f6ff'); } // sparkle
+          const bx = wrapX(60 - sc * .07 + t * 6, 40), by = sy + 8 + Math.round(Math.sin(t * 1.5)); // trireme
+          for (let k = 0; k < 4; k++) rect(bx + k * 2, by + k, 40 - k * 4, 1, k < 1 ? '#a86a3a' : '#5a3418'); rect(bx + 38, by - 3, 3, 4, '#5a3418'); rect(bx + 4, by + 1, 2, 1, '#ffffff');
+          rect(bx + 19, by - 20, 1, 20, '#3a2414'); for (let j = 0; j < 12; j++) rect(bx + 12 + Math.round(Math.sin(t * 2 + j * .2) * .5), by - 19 + j, 15, 1, (j >> 1) % 2 ? '#f4efe2' : '#c83a2a'); // striped sail
+          for (let k = 0; k < 7; k++) { const a = Math.sin(t * 4 + k * .2) * .5; line(bx + 6 + k * 4, by + 2, bx + 4 + k * 4 + Math.sin(a) * 4, by + 7, '#3a2414'); } // oars sweeping
+        },
+        mid(hy, sc) {
+          eachX(300, sc * .34, 170, x => { const b = hy - 1, tH = Math.round(Math.max(7, Math.min(12, (hy - 20) / 6.5))), w = 130;
+            for (let xi = 0; xi < w; xi++) { const k = xi / w, broken = xi > 84 ? Math.min(3, Math.floor((xi - 84) / 14) + 1) : 0, tiers = 4 - broken - (xi > 120 ? 1 : 0); // ruined east end
+              const curve = Math.round(Math.sin(k * Math.PI) * 3), base = mix('#f2d6a6', '#a8784e', k * .9), top = b - tiers * tH - curve;
+              rect(x + xi, top, 1, b - top, base);
+              for (let tr = 0; tr < tiers; tr++) { const y0 = b - (tr + 1) * tH - curve; rect(x + xi, y0, 1, 1, lite(base, .4)); const m = xi % 10; if (tr < 3 && m >= 2 && m < 9) { const ay = y0 + 2, aw = m - 2; rect(x + xi, ay + (aw === 0 || aw === 6 ? 2 : aw === 1 || aw === 5 ? 1 : 0), 1, tH - 3, dark(base, aw === 0 ? .35 : .6)); } else if (tr === 3 && m === 5) rect(x + xi, y0 + 3, 1, 2, dark(base, .4)); }
+              if (tiers > 0) rect(x + xi, top, 1, 1, lite(base, .5)); }
+          });
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .35) { const h = 30 + Math.round(p.k * 30); for (let i = 0; i < h; i++) { const w = Math.round(Math.sin(Math.min(1, i / h * 1.25) * 3.1) * 4) + 1; rect(x + 10 - w, ry - i, w, 1, '#3a6a3e'); rect(x + 10, ry - i, w, 1, '#1e4a28'); } rect(x + 9, ry - 3, 2, 3, '#5c4033'); } // cypress
+          else if (p.k < .55) { line(x + 10, ry, x + 8, ry - 8, '#6a5a48', 2); line(x + 8, ry - 8, x + 11, ry - 12, '#6a5a48', 2); for (const [dx, dy, r] of [[-5, -14, 5], [5, -15, 5], [0, -18, 6]]) ball(x + 10 + dx, ry + dy, r, '#8aa878', '#2a3a24'); } // olive tree
+          else if (p.k < .8) { const h = 14 + Math.round(p.k * 20) % 10; rect(x + 2, ry - 3, 15, 3, '#d8d2c4'); for (let i = 0; i < 11; i++) rect(x + 4 + i, ry - 3 - h, 1, h, i < 3 ? '#ffffff' : i > 8 ? '#b8b0a0' : i % 2 ? '#e4ded0' : '#f4f0e6'); for (let i = 0; i < 11; i += 3) rect(x + 4 + i, ry - 4 - h - (i % 2), 3, 1, '#c8c0b0'); } // broken fluted column
+          else { ball(x + 9, ry - 8, 6, '#d0763a', '#3a1404'); rect(x + 7, ry - 18, 5, 5, '#d0763a'); rect(x + 5, ry - 18, 1, 4, '#1b1b22'); rect(x + 13, ry - 18, 1, 4, '#1b1b22'); rect(x + 4, ry - 9, 11, 2, '#1b1b22'); rect(x + 7, ry - 6, 1, 3, '#1b1b22'); rect(x + 10, ry - 6, 2, 2, '#1b1b22'); } // red-figure amphora
+        } },
+      { at: 8000, ms: 'Kesultanan Melayu Melaka', en: 'Melaka Sultanate', top: '#a8507a', bot: '#ffd890', dusk: true,
+        // Golden hour on the Straits: junks, dhows and jong at anchor; the Istana with tiered roofs and lit windows.
+        far(hy, sc) {
+          const sy = hy - 28;
+          ridgeFill(sy, sc, .04, 12, 0, fogc('#7a5a7a', .35), .012);
+          rect(-10, sy, W + 20, hy - sy, '#e0906a'); for (let j = 0; j < 4; j++) dith(-10, sy + 3 + j * 6, W + 20, 2, j < 2 ? '#e8a070' : '#c8706a', j & 1);
+          const sx = W * .78; for (let j = 0; j < 12; j++) { const w = 18 - j + Math.sin(t * 3 + j) * 4; rect(sx - w / 2 + Math.sin(t * 2 + j * 1.7) * 3, sy + 1 + j * 2, w, 1, '#ffe6a8'); }
+          const bob = k => Math.round(Math.sin(t * 1.4 + k) * 1);
+          { const x = wrapX(40 - sc * .06 + t * 2, 50), y = sy + 10 + bob(0); // Chinese junk: high stern, battened red sails
+            for (let k = 0; k < 6; k++) rect(x + k, y + k, 46 - k * 2, 1, k < 1 ? '#a86a3a' : '#4a2c18'); rect(x - 2, y - 5, 8, 5, '#4a2c18'); rect(x + 40, y - 3, 5, 3, '#4a2c18');
+            for (const [mx, h, sw] of [[12, 30, 14], [26, 36, 16], [38, 20, 9]]) { rect(x + mx, y - h, 1, h, '#2a1a10'); for (let j = 0; j < h - 4; j++) rect(x + mx - sw / 2, y - h + 2 + j, sw, 1, j % 4 === 0 ? '#5a1a10' : '#b8402a'); } }
+          { const x = wrapX(260 - sc * .06 + t * 2, 40), y = sy + 6 + bob(2); // Arab dhow: lateen sail
+            for (let k = 0; k < 4; k++) rect(x + k * 2, y + k, 30 - k * 4, 1, '#5a3418'); rect(x + 14, y - 18, 1, 18, '#2a1a10'); line(x + 2, y - 4, x + 28, y - 22, '#3a2414');
+            for (let j = 0; j < 17; j++) rect(x + 4 + j * 1.4, y - 5 - j, Math.max(1, 14 - j * .7), 1, '#f6ead0'); }
+          { const x = wrapX(400 - sc * .06 + t * 2, 40), y = sy + 13 + bob(4); // Malay jong: tilted tanja sails
+            for (let k = 0; k < 4; k++) rect(x + k, y + k, 34 - k * 2, 1, '#6a3e1e'); for (const mx of [10, 22]) { rect(x + mx, y - 16, 1, 16, '#2a1a10'); for (let j = 0; j < 12; j++) rect(x + mx - 6 + j * .4, y - 15 + j, 10, 1, j % 3 ? '#e8c890' : '#c8a060'); } }
+        },
+        mid(hy, sc) {
+          eachX(320, sc * .38, 150, x => { const b = hy - 2, S = Math.min(1, (hy - 14) / 80), c0 = x + 70, wy = b - Math.round(14 * S) - Math.round(22 * S);
+            for (let k = 0; k < 9; k++) rect(x + 8 + k * 15, b - Math.round(14 * S), 3, Math.round(14 * S), '#3a2212'); // stilts
+            const wallH = Math.round(22 * S); rect(x, wy, 140, wallH, '#a86a38'); rect(x, wy, 140, 1, '#e0a868'); rect(x, wy + wallH - 2, 140, 2, '#6a3e1e');
+            for (let k = 0; k < 10; k++) { const wx = x + 6 + k * 13; rect(wx, wy + 4, 6, wallH - 8, '#ffcc6a'); glow(wx + 3, wy + wallH / 2, 5, '#ffb84a', .2); rect(wx + 2, wy + 4, 1, wallH - 8, '#a86a38'); } // lit windows
+            for (let k = 0; k < Math.round(14 * S); k++) rect(c0 - 8 + 0, b - k, 16, 1, k % 2 ? '#8a5a2e' : '#c08a50'); // stair
+            const roof = (cx1, y, w, h) => { for (let k = 0; k < h; k++) { const ww = w - k * (w / h) * .55; rect(cx1 - ww / 2, y - k, ww / 2, 1, k % 3 ? '#7a3a1e' : '#5a2812'); rect(cx1, y - k, ww / 2, 1, k % 3 ? '#4a2010' : '#3a180a'); } rect(cx1 - 1, y - h - 4, 2, 4, '#ffd23f'); rect(cx1 - w * .22, y - h + 1, 2, 3, '#ffd23f'); rect(cx1 + w * .22, y - h + 1, 2, 3, '#ffd23f'); }; // tiered roof, gold finials
+            roof(x + 22, wy, 50, Math.round(16 * S)); roof(x + 118, wy, 50, Math.round(16 * S)); roof(c0, wy, 84, Math.round(18 * S)); roof(c0, wy - Math.round(14 * S), 58, Math.round(14 * S)); roof(c0, wy - Math.round(26 * S), 34, Math.round(12 * S));
+          });
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .45) { const h = 26 + Math.round(p.k * 24), lean = p.k > .22 ? 1 : -1; for (let i = 0; i < h; i++) rect(x + 6 + Math.round(Math.sin(i / h * 1.6) * 4 * lean), ry - i, 3, 1, i % 4 ? '#9a7a52' : '#6f5236'); // coconut palm
+            const tx = x + 7 + Math.round(Math.sin(1.6) * 4 * lean), ty = ry - h; for (const [dx, dy] of [[-11, 4], [-7, 7], [9, 4], [12, 7], [-4, -3], [5, -3]]) for (let k = 0; k < 10; k++) rect(tx + dx * k / 10, ty + dy * k / 10 + k * k / 16, 2, 1, k > 6 ? '#4aa84a' : '#2f8a3a');
+            for (const dx of [-2, 1]) ball(tx + dx, ty + 3, 1, '#7a5a2a', '#3a2410'); }
+          else if (p.k < .7) { rect(x + 9, ry - 22, 2, 22, '#4a2c16'); rect(x + 6, ry - 24, 8, 2, '#4a2c16'); const f = .6 + .4 * Math.sin(t * 10 + p.k * 5); glow(x + 10, ry - 27, 8, '#ffb703', .25 * f); ball(x + 10, ry - 27, 2, '#ffd23f', '#5a3a10'); rect(x + 10, ry - 31, 1, 2, '#fff3a3'); } // pelita
+          else { pill(x + 1, ry - 7, 10, 7, '#c8a868', '#4a3818'); rect(x + 5, ry - 9, 2, 2, '#8a6a3a'); blk(x + 11, ry - 9, 9, 9, '#8a5a2e'); rect(x + 11, ry - 5, 9, 1, '#5a3418'); ball(x + 6, ry - 12, 2, '#c83a2a', '#4a0a08'); } // spice sacks and crates
+        } },
+      { at: 10500, ms: 'Merdeka & Malaysia', en: 'Merdeka & Malaysia', top: '#0c1446', bot: '#7a3a6a', night: true,
+        // 31 August, night: fireworks over the Twin Towers and KL Tower, Sultan Abdul Samad, a giant Jalur Gemilang.
+        far(hy, sc) {
+          if (!calm) for (let k = 0; k < 3; k++) { const ph = (t * .3 + k / 3) % 1, n = Math.floor(t * .3 + k / 3), fx = 30 + hs(n * 3 + k) * (W - 60), fy = 18 + hs(n * 7 + k) * Math.max(10, hy * .3), col = ['#ffd23f', '#ff6bcb', '#6fd8ff', '#ff5a5a', '#8aff8a'][(n + k) % 5];
+            if (ph < .22) rect(fx, hy - ph / .22 * (hy - fy), 1, 3, '#fff3a3');
+            else { const q = (ph - .22) / .78, r = q * 34; glow(fx, fy, 10 + r * .4, col, .18 * (1 - q)); const g = cx.globalAlpha; cx.globalAlpha = g * (1 - q * q);
+              for (let a = 0; a < 16; a++) { const ang = a * .3927, px = fx + Math.cos(ang) * r, py = fy + Math.sin(ang) * r + q * q * 14; rect(px, py, 2, 2, col); rect(px - Math.cos(ang) * 3, py - Math.sin(ang) * 3, 1, 1, lite(col, .5)); } cx.globalAlpha = g; } }
+          eachX(40, sc * .06, 280, x => {
+            for (let bx = x - 20; bx < x + 280; bx += 20) { const h = 18 + Math.round(hs(bx) * 34); rect(bx, hy - h, 17, h, '#1a1f48'); for (let wy = hy - h + 3; wy < hy - 2; wy += 4) for (let wx = bx + 2; wx < bx + 15; wx += 3) if (hs(wx * 3 + wy) > .55) rect(wx, wy, 1, 2, '#ffd98a'); } // city
+            const TH = Math.min(120, hy - 14);
+            for (const tx of [x + 70, x + 100]) { for (let k = 0; k < 7; k++) { const w = 16 - k * 2, y0 = hy - TH + k * TH * .09, ww = Math.max(4, w); rect(tx - ww / 2, y0, ww / 2, hy - y0, '#b8c4e0'); rect(tx, y0, ww / 2, hy - y0, '#5a6890'); } // Petronas: stepped silver towers
+              for (let wy = hy - TH + 10; wy < hy; wy += 3) rect(tx - 6, wy, 12, 1, (wy >> 1) % 3 ? '#8a98c0' : '#ffe8b0'); rect(tx - 1, hy - TH - 18, 2, 18, '#e8eef8'); rect(tx, hy - TH - 20, 1, 3, '#ffffff'); glow(tx, hy - TH, 10, '#a8c8ff', .12); }
+            rect(x + 84, hy - TH * .58, 12, 3, '#c8d4f0'); rect(x + 86, hy - TH * .58 + 3, 2, 6, '#8a98c0'); rect(x + 92, hy - TH * .58 + 3, 2, 6, '#8a98c0'); // skybridge
+            const KT = Math.min(105, hy - 16); rect(x + 200, hy - KT, 4, KT, '#6a78a8'); rect(x + 200, hy - KT, 1, KT, '#a8b8e0'); ball(x + 202, hy - KT, 6, '#8a98c8', '#1a1f48'); rect(x + 196, hy - KT + 1, 13, 1, '#ffe8b0'); rect(x + 201, hy - KT - 18, 2, 14, '#e8eef8'); if ((t * 2) % 2 < 1) rect(x + 201, hy - KT - 19, 2, 2, '#ff4d5e'); // KL Tower
           });
         },
         mid(hy, sc) {
-          eachX(300, sc * .38, 120, x => { // Greek temple: pediment, fluted columns, steps
-            const b = hy - 2; blk(x - 6, b - 6, 112, 6, '#e8e4da'); blk(x - 2, b - 10, 104, 4, '#f2efe6');
-            for (let k = 0; k < 7; k++) { const cxp = x + 4 + k * 15; rect(cxp, b - 44, 8, 34, '#f4f1e8'); rect(cxp, b - 44, 2, 34, '#ffffff'); rect(cxp + 6, b - 44, 2, 34, '#c9c3b4'); rect(cxp + 3, b - 44, 1, 34, '#dcd7ca'); rect(cxp - 1, b - 46, 10, 2, '#e2ddd0'); }
-            rect(x - 2, b - 52, 104, 6, '#e8e4da'); rect(x - 2, b - 52, 104, 1, '#ffffff'); tri(x + 50, b - 52, 14, 108, '#efeae0');
+          eachX(300, sc * .34, 170, x => { const b = hy - 2, S = Math.min(1, (hy - 14) / 90);
+            const bh = Math.round(30 * S); blk(x, b - bh, 140, bh, '#b5502f'); for (let k = 0; k < 140; k += 4) rect(x + k, b - bh, 2, 1, '#f4f1e8'); rect(x, b - Math.round(bh * .6), 140, 2, '#f4f1e8');
+            for (let k = 6; k < 134; k += 10) { disc(x + k + 3, b - Math.round(bh * .35), 3, '#ffcc6a'); rect(x + k, b - Math.round(bh * .35), 7, Math.round(bh * .35) - 1, '#ffcc6a'); rect(x + k + 3, b - Math.round(bh * .35) - 2, 1, Math.round(bh * .35) + 1, '#b5502f'); } // lit arches
+            for (const dx of [10, 126]) { blk(x + dx - 6, b - bh - 14, 12, 14, '#b5502f'); ball(x + dx, b - bh - 16, 6, '#3fa37e', '#123a2a'); rect(x + dx, b - bh - 27, 1, 5, '#ffd23f'); }
+            const ct = Math.round(48 * S); blk(x + 62, b - bh - ct, 16, ct, '#b5502f'); rect(x + 62, b - bh - ct + 22, 16, 2, '#f4f1e8'); glow(x + 70, b - bh - ct + 10, 7, '#fff4c0', .3); disc(x + 70, b - bh - ct + 10, 4, '#fff8e0'); rect(x + 70, b - bh - ct + 7, 1, 3, '#1b1b22'); rect(x + 70, b - bh - ct + 10, 2, 1, '#1b1b22'); // clock
+            ball(x + 70, b - bh - ct - 4, 8, '#3fa37e', '#123a2a'); rect(x + 70, b - bh - ct - 18, 1, 6, '#ffd23f');
+            const ph = Math.min(hy - 12, 96), px = x + 158; rect(px, b - ph, 2, ph, '#c9d1dc'); rect(px, b - ph, 1, ph, '#ffffff'); bigFlag(px + 2, b - ph + 1); // Dataran flagpole
           });
         },
         props(ry, sc, p, x) {
-          if (p.k < .55) { const h = 30 + p.k * 20; for (let i = 0; i < h; i++) { const w2 = Math.round(Math.sin(Math.min(1, i / h * 1.3) * 3.1) * 4) + 1; rect(x + 10 - w2, ry - i, w2 * 2, 1, i % 4 ? '#2d5a34' : '#22482a'); } rect(x + 9, ry - 3, 2, 3, '#5c4033'); } // cypress
-          else if (p.k < .8) { blk(x + 4, ry - 22 + (p.k * 30 | 0) % 8, 9, 22 - (p.k * 30 | 0) % 8, '#ece8de'); rect(x + 2, ry - 3, 13, 3, '#d8d2c4'); } // broken column
-          else { disc(x + 9, ry - 9, 5, '#c0673a'); rect(x + 7, ry - 17, 4, 4, '#c0673a'); rect(x + 6, ry - 17, 6, 1, '#a85a30'); rect(x + 5, ry - 10, 8, 1, '#1b1b22'); } // amphora
-        } },
-      { at: 8000, ms: 'Kesultanan Melayu Melaka', en: 'Melaka Sultanate', top: '#4f8fd0', bot: '#ffd59a', dusk: true,
-        far(hy, sc) {
-          rect(0, hy - 26, W, 26, fogc('#2f86b8', .2));
-          for (let i = 0; i < 36; i++) { const x = ((i * 53 - sc * .15 + Math.sin(t + i) * 2) % W + W) % W; rect(x, hy - 24 + (i * 7) % 22, 3 + i % 3, 1, '#ffe2a8'); }
-          eachX(120, sc * .18, 60, x => { // jong: hull, two masts, battened junk sails
-            const y = hy - 14 + Math.round(Math.sin(t * 1.5 + x) * 1);
-            for (let k = 0; k < 7; k++) rect(x + k, y + k, 50 - k * 2, 1, k < 2 ? '#8a5a30' : '#5c3a1e');
-            for (const [mx, h] of [[16, 34], [32, 26]]) { rect(x + mx, y - h, 1, h, '#3b2a1e'); for (let k = 0; k < h - 4; k += 4) rect(x + mx - 8, y - h + 2 + k, 16 - (k > h / 2 ? 2 : 0), 3, k % 8 ? '#c9814a' : '#b06a38'); }
-          });
-          ridgeFill(hy - 24, sc, .1, 12, 0, fogc('#4f7a4a', .35), .015);
-        },
-        mid(hy, sc) {
-          eachX(320, sc * .38, 130, x => { // istana: stilts, timber walls, tiered roofs
-            const b = hy - 2;
-            for (let k = 0; k < 8; k++) rect(x + 6 + k * 15, b - 12, 3, 12, '#4a2c16');
-            blk(x, b - 34, 124, 22, '#a86a38'); for (let k = 0; k < 9; k++) rect(x + 8 + k * 13, b - 28, 5, 10, '#3b2416');
-            for (const [y, w, h] of [[b - 34, 136, 14], [b - 48, 100, 12], [b - 60, 64, 10]]) for (let k = 0; k < h; k++) rect(x + 62 - w / 2 + k * 1.6, y - k, w - k * 3.2, 1, k % 3 ? '#6b3a1e' : '#4a2814');
-            rect(x + 61, b - 76, 2, 6, '#ffd23f');
-          });
-        },
-        props(ry, sc, p, x) {
-          if (p.k < .6) { const h = 26 + p.k * 14, lean = p.k > .3 ? 1 : -1; for (let i = 0; i < h; i++) rect(x + 6 + Math.round(Math.sin(i / h * 1.6) * 4 * lean), ry - i, 3, 1, i % 4 ? '#8a6a45' : '#6f5236');
-            const tx = x + 6 + Math.round(Math.sin(1.6) * 4 * lean), ty = ry - h; for (const [dx, dy] of [[-9, 3], [-6, 5], [7, 3], [10, 5], [-3, -2], [4, -2]]) for (let k = 0; k < 8; k++) rect(tx + 1 + dx * k / 8, ty + dy * k / 8 + k * k / 14, 2, 1, '#2f9e4f'); }
-          else { rect(x + 8, ry - 22, 2, 22, '#4a2c16'); const f = .6 + .4 * Math.sin(t * 10 + p.k * 5); disc(x + 9, ry - 24, 2, '#ffd23f'); cx.globalAlpha *= .3 * f; disc(x + 9, ry - 24, 6, '#ffb703'); cx.globalAlpha /= .3 * f; } // pelita lamp post
-        } },
-      { at: 10500, ms: 'Merdeka & Malaysia', en: 'Merdeka & Malaysia', top: '#26306e', bot: '#ff9a6b', night: true,
-        far(hy, sc) {
-          eachX(40, sc * .1, 260, x => { // KL skyline: twin towers + KL Tower, lit windows
-            const TH = Math.min(110, hy * .62); for (const tx of [x + 60, x + 86]) { for (let k = 0; k < 6; k++) rect(tx + k, hy - TH + k * 4, 14 - k * 2, TH - k * 4, fogc('#3a4370', .25)); rect(tx + 6, hy - TH - 14, 2, 14, '#c9d1dc'); for (let wy = hy - TH + 10; wy < hy - 4; wy += 4) rect(tx + 3, wy, 8, 1, (wy * 7 + tx) % 5 < 2 ? '#ffe9a8' : '#59607a'); }
-            rect(x + 74, hy - TH * .58, 12, 3, '#59607a');
-            rect(x + 180, hy - 96, 4, 96, fogc('#4a527e', .3)); disc(x + 182, hy - 96, 6, fogc('#5d6690', .25)); rect(x + 181, hy - 112, 2, 14, '#c9d1dc'); if ((t * 2) % 2 < 1) rect(x + 181, hy - 113, 2, 2, '#ff4d5e');
-            for (let bx = x; bx < x + 240; bx += 22) { const h = 20 + ((bx * 13) % 30); rect(bx, hy - h, 18, h, fogc('#2c3458', .2)); for (let wy = hy - h + 3; wy < hy - 2; wy += 4) rect(bx + 3, wy, 12, 1, (wy + bx) % 3 ? '#3e4870' : '#ffd98a'); }
-          });
-          if (!calm) for (let k = 0; k < 2; k++) { const ph = (t * .35 + k * .5) % 1, fx = ((k * 211 + Math.floor(t * .35 + k * .5) * 97) % W), fy = 30 + k * 14; // fireworks
-            if (ph < .25) rect(fx, Vy - ph / .25 * (Vy - fy), 1, 3, '#fff3a3'); else for (let a = 0; a < 12; a++) { const r = (ph - .25) * 50; rect(fx + Math.cos(a * .52) * r, fy + Math.sin(a * .52) * r + (ph - .25) * 12, 2, 2, ['#ffd23f', '#ff6bcb', '#a8e6ff'][a % 3]); } }
-        },
-        mid(hy, sc) {
-          eachX(300, sc * .38, 150, x => { // Bangunan Sultan Abdul Samad: brick, white bands, arches, copper domes, clock tower
-            const b = hy - 2; blk(x, b - 30, 140, 30, '#b5502f');
-            for (let k = 0; k < 140; k += 4) rect(x + k, b - 30, 2, 1, '#f4f1e8'); rect(x, b - 18, 140, 2, '#f4f1e8');
-            for (let k = 6; k < 134; k += 10) { disc(x + k + 3, b - 10, 3, '#3b2416'); rect(x + k, b - 10, 7, 8, '#3b2416'); }
-            for (const dx of [10, 126]) { blk(x + dx - 6, b - 46, 12, 16, '#b5502f'); disc(x + dx, b - 48, 6, '#3fa37e'); rect(x + dx, b - 58, 1, 5, '#ffd23f'); }
-            blk(x + 62, b - 74, 16, 44, '#b5502f'); rect(x + 62, b - 50, 16, 2, '#f4f1e8'); disc(x + 70, b - 64, 4, '#f4f1e8'); rect(x + 70, b - 66, 1, 2, '#1b1b22'); rect(x + 70, b - 64, 2, 1, '#1b1b22');
-            disc(x + 70, b - 78, 8, '#3fa37e'); disc(x + 68, b - 80, 3, '#7fd3b0'); rect(x + 70, b - 92, 1, 6, '#ffd23f');
-          });
-        },
-        props(ry, sc, p, x) {
-          if (p.k < .5) flag(x + 4, ry - 26, sc);
-          else { rect(x + 4, ry - 30, 2, 30, '#59607a'); rect(x + 4, ry - 30, 8, 2, '#59607a'); rect(x + 10, ry - 29, 4, 2, '#fff3a3'); cx.globalAlpha *= .25; disc(x + 12, ry - 26, 6, '#ffe9a8'); cx.globalAlpha /= .25; }
+          if (p.k < .55) { for (let k = 0; k < 3; k++) { const px = x + 2 + k * 7, jump = Math.round(Math.max(0, Math.sin(t * 6 + k * 2 + p.k * 9)) * 2); // crowd cheering, waving flags
+              rect(px, ry - 8 - jump, 5, 8, ['#2a2a5a', '#5a2a3a', '#2a4a3a'][k]); disc(px + 2, ry - 10 - jump, 2, '#c8906a'); rect(px + 1, ry - 12 - jump, 3, 1, '#1b1b22');
+              if (k !== 1) { rect(px + 5, ry - 17 - jump, 1, 8, '#c9d1dc'); for (let i = 0; i < 5; i++) rect(px + 6 + i, ry - 17 - jump + Math.round(Math.sin(t * 8 + i) * .6), 1, 3, i < 2 ? '#1d3a8a' : i % 2 ? '#d62828' : '#f4f4f0'); } else rect(px + 2, ry - 16 - jump, 1, 4, '#c8906a'); } }
+          else { rect(x + 8, ry - 30, 2, 30, '#59607a'); rect(x + 8, ry - 30, 8, 2, '#59607a'); glow(x + 14, ry - 27, 8, '#ffe9a8', .25); rect(x + 13, ry - 29, 4, 2, '#fff3a3'); } // street lamp
         } },
     ],
     biologi: [
@@ -782,7 +827,7 @@ const Scene = (() => {
     cx.fillStyle = sg; cx.fillRect(sunX - 50, sunY - 50, 100, 100);
     for (let dy = -10; dy <= 10; dy++) { const w2 = Math.round(Math.sqrt(100 - dy * dy)); rect(sunX - w2, sunY + dy, w2 * 2, 1, dy < -4 ? mix(sunC, '#ffffff', .4) : sunC); }
     // clouds
-    for (const c of clouds) eachX(c.x, cruise * c.f + t * 3, c.s.width, x => { cx.globalAlpha = (1 - night * .7) * skyA; cx.drawImage(c.s, x, Math.round(8 + c.y * (Vy * .5))); });
+    for (const c of clouds) eachX(c.x, cruise * c.f + t * 3, c.s.width, x => { cx.globalAlpha = (1 - night * .7 - dusk * .4) * skyA; cx.drawImage(c.s, x, Math.round(8 + c.y * (Vy * .5))); });
     cx.globalAlpha = 1;
     // far + props, cross-faded between zones
     for (const [i, w] of zw) { const z = Z[i]; if (z.far) { cx.globalAlpha = w; z.far(Vy - 2, cruise); if (z.mid) { z.mid(Vy - 2, cruise); z.mid(Vy - 2, cruise + 840); /* twice per tile so a landmark is usually on screen */ } cx.globalAlpha = 1; } else drawFar(i, w, Vy - 2, cruise); }
