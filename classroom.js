@@ -91,9 +91,6 @@ const Classroom = (() => {
       const zw = b - a; if (zw < 34) return;
       const ww = Math.min(zw - 26, 66), wx = side ? b - ww - 8 : a + 8;
       windowAt(wx, top, ww, wh, t + side * 3);
-      cx.save(); cx.globalAlpha = .09; cx.fillStyle = '#fff6c8'; cx.beginPath(); // light through the louvres
-      const dir = side ? -1 : 1; cx.moveTo(wx, top + wh); cx.lineTo(wx + ww, top + wh); cx.lineTo(wx + ww + 70 * dir + (side ? 0 : 30), H); cx.lineTo(wx + 70 * dir - (side ? 30 : 0), H); cx.fill(); cx.restore();
-      for (let k = 0; k < 8; k++) { const ph = (t * .05 + hsh(k, side)) % 1, dx = wx + hsh(k, 3) * ww + ph * 40 * dir, dy = top + wh + ph * (H - top - wh) * .7; rect(dx + Math.sin(t + k) * 2, dy, 1, 1, `rgba(255,250,220,${.7 * Math.sin(ph * 3.14)})`); }
       const free = side ? [a + 4, wx - 6] : [wx + ww + 6, b - 4]; // wall left over next to the window
       if (free[1] - free[0] >= 26) {
         const fx = free[0] + 2, fy = top;
@@ -110,14 +107,13 @@ const Classroom = (() => {
     });
     // white ceiling with tube lights above the wall when the room sits low on a tall screen
     if (ceil > 8) { rect(0, 0, W, ceil, '#f4f4ee'); rect(0, ceil - 2, W, 2, '#d9d6c8'); rect(0, ceil, W, 2, '#c9c5b2');
-      for (const lx of [W * .2, W * .5, W * .8]) { rect(lx - 16, ceil * .45, 32, 3, '#ffffff'); rect(lx - 16, ceil * .45 + 3, 32, 1, '#c9cfd8'); cx.save(); cx.globalAlpha = .08; cx.fillStyle = '#ffffff'; cx.fillRect(Math.round(lx - 30), Math.round(ceil * .45), 60, Math.round(ceil * .55)); cx.restore(); } }
+      for (const lx of [W * .2, W * .5, W * .8]) { rect(lx - 16, ceil * .45, 32, 3, '#ffffff'); rect(lx - 16, ceil * .45 + 3, 32, 1, '#c9cfd8'); } }
     fan(Math.round(W * .3), Math.max(8, Math.round(ceil + (top - ceil) * .5)), t); fan(Math.round(W * .7), Math.max(8, Math.round(ceil + (top - ceil) * .5)), t + .5);
     // floor: grey cement, trowel texture, slab joints, worn path between the desks
     rect(0, floorY, W, H - floorY, '#b4b2a9');
     for (let i = 0; i < 260; i++) { const k = hsh(i, 9); rect(hsh(i, 5) * W, floorY + hsh(i, 6) * (H - floorY), k > .5 ? 2 : 1, 1, k > .7 ? '#a6a49b' : '#c2c0b7'); }
     for (let i = 0; i < 18; i++) { const x0 = hsh(i, 11) * W, y0 = floorY + hsh(i, 12) * (H - floorY); for (let k = 0; k < 10; k++) rect(x0 + k * 2, y0 + Math.sin(k * .7 + i) * 2, 2, 1, 'rgba(255,255,255,.18)'); } // trowel swirls
     for (let y = floorY + 46; y < H; y += 46) rect(0, y, W, 1, '#9a988f'); for (let x = 40; x < W; x += 64) rect(x, floorY, 1, H - floorY, '#a3a198'); // slab joints
-    cx.save(); cx.globalAlpha = .12; cx.fillStyle = '#6a685f'; cx.fillRect(Math.round(W * .45), floorY, Math.round(W * .1), H - floorY); cx.restore(); // worn walkway
     for (let k = 0; k < 6; k++) rect(0, floorY + k, W, 1, `rgba(40,40,30,${.22 - k * .035})`);
     // teacher's table (right of the board)
     const tdx = bt.r + 10, tdy = floorY + 10;

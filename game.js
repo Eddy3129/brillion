@@ -565,8 +565,8 @@ function partySetup(err = '') {
     <div class="dock psetup" id="dock">
       <div class="ps-h"><span>${L('PARTI KELAS', 'CLASS PARTY')}</span><button class="bk-x" id="menu">Menu</button></div>
       <div class="ps-b">
-        <div class="ps-me"><div class="avpick"><button class="arr" data-step="-1" aria-label="${L('Watak sebelum', 'Previous character')}">◀</button><img class="px" id="myav" src="${avatar(me.av)}" alt=""><button class="arr" data-step="1" aria-label="${L('Watak seterusnya', 'Next character')}">▶</button></div>
-          <label class="ps-f"><small>${L('NAMA', 'NAME')}</small><input id="nm" maxlength="12" value="${esc(P().name.slice(0, 12))}" autocomplete="off"></label></div>
+        <div class="ps-me"><button class="arr" data-step="-1" aria-label="${L('Watak sebelum', 'Previous character')}">◀</button><img class="px" id="myav" src="${avatar(me.av)}" alt=""><button class="arr" data-step="1" aria-label="${L('Watak seterusnya', 'Next character')}">▶</button></div>
+        <label class="ps-f"><small>${L('NAMA', 'NAME')}</small><input id="nm" maxlength="12" value="${esc(P().name.slice(0, 12))}" autocomplete="off"></label>
         <form class="ps-join" id="jf"><label class="ps-f"><small>${L('KOD KELAS', 'CLASS CODE')}</small><input id="cd" maxlength="4" value="${esc(code)}" placeholder="ABCD" class="codebox" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="${L('Kod kelas, 4 huruf', 'Class code, 4 letters')}"></label><button class="btn">${L('Masuk', 'Join')} ▶</button></form>
       </div>
       <div class="ps-or"><span>${L('atau', 'or')}</span></div>

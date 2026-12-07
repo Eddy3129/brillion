@@ -198,18 +198,20 @@ textarea{width:100%;min-height:110px;background:var(--chalk);color:var(--ink);bo
 .cbh b{color:var(--yel)}
 .chalk{font-size:clamp(24px,4.2vw,56px);line-height:1.22;margin:8px 0 0;text-shadow:0 0 2px rgba(255,255,255,.45);text-wrap:pretty}
 /* Class party setup: one tidy panel instead of the exercise book */
-.psetup{width:min(640px,94vw)!important;padding:0!important}
+.psetup{width:min(440px,94vw)!important;padding:0!important}.psetup:has(.sheetp){width:min(560px,94vw)!important}
 .ps-h{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--sign);border-bottom:3px solid var(--chalk);font:700 13px Silkscreen,monospace;letter-spacing:.14em}
-.ps-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:10px}
-.ps-me,.ps-join{display:flex;align-items:flex-end;gap:10px;padding:8px;background:#0c1119;box-shadow:inset 0 0 0 2px #2a3547}
-.ps-me .avpick{display:flex;align-items:center;gap:4px;padding:4px;background:#141c2a;border:0}.ps-me .avpick img{width:44px;height:44px}.ps-me .avpick .arr{min-width:26px;min-height:40px;color:var(--yel);background:none;border:0;font-size:13px;cursor:pointer}
-.ps-f{flex:1;min-width:0;display:grid;gap:4px}.ps-f small{font:700 10px Silkscreen,monospace;letter-spacing:.14em;color:var(--dim)}
-.ps-f input{min-width:0;min-height:42px;padding:4px 10px;font:700 18px Silkscreen,monospace;color:var(--chalk);background:#141c2a;border:2px solid #2f3c52;outline:0}.ps-f input:focus{border-color:var(--yel)}
-.ps-f .codebox{text-align:center;letter-spacing:.5em;padding-left:.5em;text-transform:uppercase;font-size:20px;color:var(--yel)}.ps-f .codebox::placeholder{color:#3a4a60}
-.ps-join .btn{min-height:42px}
-.ps-or{display:flex;align-items:center;gap:10px;padding:0 12px;font:700 10px Silkscreen,monospace;letter-spacing:.2em;color:var(--dim)}.ps-or::before,.ps-or::after{content:'';flex:1;height:2px;background:#2a3547}
-.ps-new{display:block;width:calc(100% - 20px);margin:8px 10px 10px}
-@media (max-width:560px){.ps-b{grid-template-columns:1fr;gap:8px;padding:8px}.ps-new{margin:8px}.ps-h{font-size:11px}}
+.ps-b{display:grid;gap:10px;padding:14px 16px 6px}
+.ps-me{display:flex;align-items:center;justify-content:center;gap:14px}
+.ps-me img{width:96px;height:96px;padding:6px;background:#0c1119;box-shadow:inset 0 0 0 2px var(--yel),0 4px 0 var(--ink)}
+.ps-me .arr{width:40px;height:40px;font:700 14px Silkscreen,monospace;color:var(--ink);background:var(--yel);border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.ps-me .arr:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.ps-f{display:grid;gap:4px;min-width:0}.ps-f small{font:700 10px Silkscreen,monospace;letter-spacing:.14em;color:var(--dim)}
+.ps-f input{min-width:0;width:100%;min-height:44px;padding:4px 12px;font:700 18px Silkscreen,monospace;color:var(--chalk);background:#0c1119;border:2px solid #2f3c52;outline:0;text-align:center}.ps-f input:focus{border-color:var(--yel)}
+.ps-f .codebox{letter-spacing:.5em;padding-left:.5em;text-transform:uppercase;font-size:20px;color:var(--yel)}.ps-f .codebox::placeholder{color:#3a4a60}
+.ps-join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.ps-join .btn{min-height:44px}
+.ps-or{display:flex;align-items:center;gap:10px;padding:4px 16px 0;font:700 10px Silkscreen,monospace;letter-spacing:.2em;color:var(--dim)}.ps-or::before,.ps-or::after{content:'';flex:1;height:2px;background:#2a3547}
+.ps-new{display:block;width:calc(100% - 32px);margin:10px 16px 16px}
+@media (max-width:560px){.ps-b{padding:10px 12px 4px;gap:8px}.ps-me img{width:72px;height:72px}.ps-new{margin:8px 12px 12px;width:calc(100% - 24px)}.ps-h{font-size:11px}}
 .dock{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:min(760px,94vw);background:rgba(12,17,25,.94);border:3px solid var(--edge);box-shadow:0 0 0 3px var(--ink),0 6px 0 3px var(--ink);padding:10px 12px}
 .dock .who{font:700 13px Silkscreen,monospace;color:var(--yel);letter-spacing:.08em}
 .dock .ans input{min-height:48px;font-size:19px}
@@ -330,7 +332,7 @@ textarea{width:100%;min-height:110px;background:var(--chalk);color:var(--ink);bo
 .psetup .sheetp .gstat{margin:6px 12px 0;line-height:1.6;color:var(--yel)}
 .psetup .sheetp .btn,.psetup #rd{display:block;width:calc(100% - 24px);margin:10px 12px 12px}
 /* On tall screens the room sits low: the board moves down so there is less empty floor */
-.inparty .cboard{top:max(64px,calc(100vh - 760px))}
+.inparty .cboard{top:max(64px,calc(100vh - 880px))}
 </style>
 </head>
 <body>
