@@ -279,6 +279,26 @@ const Scene = (() => {
     for (let i = 0; i < 28; i++) for (let j = 0; j < 14; j++) rect(x + i, y + j + wv(i), 1, 1, i < 14 && j < 8 ? '#1d3a8a' : j % 2 ? '#f4f4f0' : '#d62828');
     const w = wv(6); disc(x + 5, y + 4 + w, 3, '#ffd23f'); disc(x + 6, y + 4 + w, 3, '#1d3a8a'); rect(x + 10, y + 2 + wv(10), 1, 5, '#ffd23f'); rect(x + 8, y + 4 + wv(10), 5, 1, '#ffd23f'); rect(x + 9, y + 3 + wv(10), 3, 3, '#ffd23f');
   }
+  // Road surface 18px + kerb 3px at y. R = { base, tex, a, b, c, edge, dash, k1, k2 }; null = the classic asphalt.
+  function drawRoad(y, sc, R) {
+    R = R || { base: '#3b3e48', tex: 'asphalt', a: '#464a56', edge: '#f4f4f0', dash: '#f4f4f0', k1: '#ffd23f', k2: '#1b1b22' };
+    const off = n => -(((sc % n) + n) % n), sp = (i, m) => ((i * 37 - sc) % m + m) % m;
+    rect(-10, y, W + 20, 18, R.base);
+    if (R.tex === 'asphalt') for (let i = 0; i < 70; i++) rect(sp(i, W), y + 2 + (i * 5) % 15, 1, 1, R.a);
+    else if (R.tex === 'dirt') { for (let i = 0; i < 90; i++) rect(sp(i, W), y + 1 + (i * 5) % 16, 1 + (i % 3 === 0), 1, i % 3 ? R.a : R.b); rect(-10, y + 5, W + 20, 1, R.c); rect(-10, y + 12, W + 20, 1, R.c); }
+    else if (R.tex === 'cobble') for (let r = 0; r < 3; r++) for (let x = off(10) - (r % 2) * 5; x < W + 10; x += 10) { const yy = y + r * 6; rect(x + 1, yy + 1, 8, 5, R.a); rect(x + 1, yy + 1, 8, 1, R.b); rect(x + 1, yy + 5, 8, 1, R.c); rect(x + 8, yy + 1, 1, 5, R.c); }
+    else if (R.tex === 'planks') for (let x = off(7); x < W + 7; x += 7) { rect(x, y, 6, 18, R.a); rect(x, y, 1, 18, R.b); rect(x + 6, y, 1, 18, R.c); rect(x + 3, y + 2, 1, 1, R.c); rect(x + 3, y + 15, 1, 1, R.c); }
+    else if (R.tex === 'tiles') { for (let x = off(9); x < W + 9; x += 9) { rect(x, y, 1, 18, R.a); rect(x + 1, y + 1, 3, 1, R.b); } rect(-10, y + 9, W + 20, 1, R.a); }
+    else if (R.tex === 'sand') { for (let r = 0; r < 4; r++) for (let x = off(14); x < W + 14; x += 14) rect(x + r * 3, y + 3 + r * 4 + (r % 2), 7, 1, r % 2 ? R.a : R.b); for (let i = 0; i < 30; i++) rect(sp(i * 3, W), y + 2 + (i * 7) % 14, 1, 1, R.c); }
+    else if (R.tex === 'tissue') { for (let r = 0; r < 3; r++) for (let x = off(16) - r * 5; x < W + 16; x += 16) { rect(x + 1, y + 1 + r * 6, 14, 5, R.a); rect(x + 2, y + 1 + r * 6, 12, 1, R.b); rect(x + 6, y + 3 + r * 6, 2, 2, R.c); } }
+    else if (R.tex === 'circuit') { for (const ty of [4, 13]) rect(-10, y + ty, W + 20, 1, R.a); for (let x = off(30); x < W + 30; x += 30) { rect(x + 8, y + 4, 1, 9, R.a); rect(x + 7, y + 3, 3, 3, R.b); rect(x + 7, y + 12, 3, 3, R.b); rect(x + 20, y + 7, 6, 4, '#1b1b22'); rect(x + 21, y + 6, 1, 1, R.b); rect(x + 24, y + 11, 1, 1, R.b); }
+      for (let k = 0; k < 4; k++) { const px = ((t * 60 + k * 97 - sc) % (W + 20) + W + 20) % (W + 20) - 10; glow(px, y + (k % 2 ? 13 : 4), 3, R.c, .5); rect(px, y + (k % 2 ? 13 : 4), 2, 1, '#ffffff'); } }
+    else if (R.tex === 'wet') { for (let i = 0; i < 50; i++) rect(sp(i, W), y + 2 + (i * 5) % 15, 1, 1, R.a); for (let k = 0; k < 9; k++) { const px = ((k * 53 - sc * 1.2) % (W + 30) + W + 30) % (W + 30) - 15, g = cx.globalAlpha; cx.globalAlpha = g * (.25 + .15 * Math.sin(t * 3 + k)); rect(px, y + 3 + (k * 4) % 12, 10 + (k % 3) * 5, 1, R.b); cx.globalAlpha = g; } } // reflections on wet tarmac
+    else if (R.tex === 'neon') { for (let x = off(12); x < W + 12; x += 12) rect(x, y, 1, 18, R.a); for (const ty of [6, 12]) rect(-10, y + ty, W + 20, 1, R.a); }
+    if (R.edge) { rect(-10, y, W + 20, 1, R.edge); rect(-10, y + 17, W + 20, 1, R.edge); }
+    if (R.dash) for (let x = off(24); x < W; x += 24) rect(x, y + 9, 12, 1, R.dash);
+    for (let x = off(8); x < W + 8; x += 8) { rect(x, y + 18, 4, 3, R.k1); rect(x + 4, y + 18, 4, 3, R.k2); }
+  }
   // A lit block: highlight on the left edge and top, shadow on the right edge (light from the upper left).
   function blk(x, y, w, h, c) { rect(x, y, w, h, c); rect(x, y, Math.max(1, w * .18), h, lite(c, .35)); rect(x + w - Math.max(1, w * .22), y, Math.max(1, w * .22), h, dark(c, .3)); rect(x, y, w, 1, lite(c, .55)); }
   const ridgeFill = (hy, sc, f, amp, off, col, a = .011, top) => { for (let x = 0; x < W; x++) { const y = hy - off - ridge(x + sc * f, a, a * 2.4, a * 5.6) * amp; rect(x, y, 1, hy - y, col); if (top) rect(x, y, 1, 1, top); } };
@@ -291,7 +311,7 @@ const Scene = (() => {
 
   const THEMES = {
     sejarah: [
-      { at: 0, ms: 'Zaman Prasejarah', en: 'Prehistoric Age', top: '#6f86c0', bot: '#ffcf9e', dusk: true,
+      { at: 0, ms: 'Zaman Prasejarah', en: 'Prehistoric Age', road: { base: '#8a6a48', tex: 'dirt', a: '#a8865a', b: '#6a4e34', c: '#7a5c3e', k1: '#6a8a4a', k2: '#4f6e3a' }, top: '#6f86c0', bot: '#ffcf9e', dusk: true,
         // Dawn over limestone karst (Gua Niah, Lenggong): towers fading into mist, a firelit cave with hand stencils.
         far(hy, sc) {
           for (const [f, off, col, fog, step] of [[.03, 26, '#8a90b0', .55, 44], [.07, 12, '#6a7a8a', .32, 36], [.13, 2, '#4a6a5a', .12, 30]]) {
@@ -324,7 +344,7 @@ const Scene = (() => {
           else if (p.k < .8) { blk(x + 3, ry - 6, 14, 6, '#7a7468'); pill(x + 6, ry - 11, 8, 5, '#a89a86', '#3a342c'); rect(x + 8, ry - 10, 1, 3, '#d8ccb8'); } // stone hand-axe on a rock
           else { rect(x + 9, ry - 20, 2, 20, '#5c4033'); for (const s of [-1, 1]) for (let k = 0; k < 10; k++) rect(x + 10 + s * k, ry - 20 + (k * k) / 12, 1, 2, k % 2 ? '#2f8a4e' : '#4fbe72'); } // tree fern
         } },
-      { at: 2000, ms: 'Tamadun Awal', en: 'Early Civilisations', top: '#2f7fd0', bot: '#ffe2a6',
+      { at: 2000, ms: 'Tamadun Awal', en: 'Early Civilisations', road: { base: '#c8a068', tex: 'cobble', a: '#e2be86', b: '#f6dcae', c: '#a87e4a', k1: '#e8c890', k2: '#b88a54' }, top: '#2f7fd0', bot: '#ffe2a6',
         // Bronze Age noon: the Giza pyramids in heat haze, a ziggurat of Ur, palms, camels, an obelisk.
         far(hy, sc) {
           rays(hy, sc, '#fff6d8', .08);
@@ -354,7 +374,7 @@ const Scene = (() => {
             tri(x + 10, ry - h, 5, 6, '#ffd860'); for (let k = 0; k < 6; k++) rect(x + 8 + (k & 1) * 2, ry - 29 + k * 5, 2, 2, '#7a5a30'); }
           else { ball(x + 6, ry - 5, 5, '#c06a3a', '#4a1a08'); rect(x + 4, ry - 12, 4, 3, '#c06a3a'); rect(x + 1, ry - 6, 10, 1, '#1b1b22'); ball(x + 15, ry - 4, 4, '#a85a30', '#4a1a08'); } // clay jars
         } },
-      { at: 5000, ms: 'Yunani & Rom', en: 'Greece & Rome', top: '#2a78d8', bot: '#e6f4ff',
+      { at: 5000, ms: 'Yunani & Rom', en: 'Greece & Rome', road: { base: '#9a9488', tex: 'cobble', a: '#d8d2c4', b: '#f4f0e6', c: '#8a8478', k1: '#f4f0e6', k2: '#b8b0a0' }, top: '#2a78d8', bot: '#e6f4ff',
         // Aegean blue: the Acropolis on its rock across the water, a trireme rowing, the Colosseum ahead.
         far(hy, sc) {
           const sy = hy - 30;
@@ -382,7 +402,7 @@ const Scene = (() => {
           else if (p.k < .8) { const h = 14 + Math.round(p.k * 20) % 10; rect(x + 2, ry - 3, 15, 3, '#d8d2c4'); for (let i = 0; i < 11; i++) rect(x + 4 + i, ry - 3 - h, 1, h, i < 3 ? '#ffffff' : i > 8 ? '#b8b0a0' : i % 2 ? '#e4ded0' : '#f4f0e6'); for (let i = 0; i < 11; i += 3) rect(x + 4 + i, ry - 4 - h - (i % 2), 3, 1, '#c8c0b0'); } // broken fluted column
           else { ball(x + 9, ry - 8, 6, '#d0763a', '#3a1404'); rect(x + 7, ry - 18, 5, 5, '#d0763a'); rect(x + 5, ry - 18, 1, 4, '#1b1b22'); rect(x + 13, ry - 18, 1, 4, '#1b1b22'); rect(x + 4, ry - 9, 11, 2, '#1b1b22'); rect(x + 7, ry - 6, 1, 3, '#1b1b22'); rect(x + 10, ry - 6, 2, 2, '#1b1b22'); } // red-figure amphora
         } },
-      { at: 8000, ms: 'Kesultanan Melayu Melaka', en: 'Melaka Sultanate', top: '#a8507a', bot: '#ffd890', dusk: true,
+      { at: 8000, ms: 'Kesultanan Melayu Melaka', en: 'Melaka Sultanate', road: { base: '#3a2414', tex: 'planks', a: '#a8784a', b: '#d0a070', c: '#6a4426', k1: '#5a3a1e', k2: '#3a2414' }, top: '#a8507a', bot: '#ffd890', dusk: true,
         // Golden hour on the Straits: junks, dhows and jong at anchor; the Istana with tiered roofs and lit windows.
         far(hy, sc) {
           const sy = hy - 28;
@@ -416,7 +436,7 @@ const Scene = (() => {
           else if (p.k < .7) { rect(x + 9, ry - 22, 2, 22, '#4a2c16'); rect(x + 6, ry - 24, 8, 2, '#4a2c16'); const f = .6 + .4 * Math.sin(t * 10 + p.k * 5); glow(x + 10, ry - 27, 8, '#ffb703', .25 * f); ball(x + 10, ry - 27, 2, '#ffd23f', '#5a3a10'); rect(x + 10, ry - 31, 1, 2, '#fff3a3'); } // pelita
           else { pill(x + 1, ry - 7, 10, 7, '#c8a868', '#4a3818'); rect(x + 5, ry - 9, 2, 2, '#8a6a3a'); blk(x + 11, ry - 9, 9, 9, '#8a5a2e'); rect(x + 11, ry - 5, 9, 1, '#5a3418'); ball(x + 6, ry - 12, 2, '#c83a2a', '#4a0a08'); } // spice sacks and crates
         } },
-      { at: 10500, ms: 'Merdeka & Malaysia', en: 'Merdeka & Malaysia', top: '#0c1446', bot: '#7a3a6a', night: true,
+      { at: 10500, ms: 'Merdeka & Malaysia', en: 'Merdeka & Malaysia', road: { base: '#2e3140', tex: 'asphalt', a: '#3a3e4e', edge: '#ffd23f', dash: '#f4f4f0', k1: '#f4f4f0', k2: '#1b1b22' }, top: '#0c1446', bot: '#7a3a6a', night: true,
         // 31 August, night: fireworks over the Twin Towers and KL Tower, Sultan Abdul Samad, a giant Jalur Gemilang.
         far(hy, sc) {
           if (!calm) for (let k = 0; k < 3; k++) { const ph = (t * .3 + k / 3) % 1, n = Math.floor(t * .3 + k / 3), fx = 30 + hs(n * 3 + k) * (W - 60), fy = 18 + hs(n * 7 + k) * Math.max(10, hy * .3), col = ['#ffd23f', '#ff6bcb', '#6fd8ff', '#ff5a5a', '#8aff8a'][(n + k) % 5];
@@ -450,7 +470,7 @@ const Scene = (() => {
         } },
     ],
     biologi: [
-      { at: 0, ms: 'Dunia Sel', en: 'Cell World', top: '#0e0824', bot: '#36184e', noSky: true,
+      { at: 0, ms: 'Dunia Sel', en: 'Cell World', road: { base: '#3a1858', tex: 'tissue', a: '#5a2a7a', b: '#ff7ae0', c: '#4a78ff', k1: '#ff6fe0', k2: '#a8389c' }, top: '#0e0824', bot: '#36184e', noSky: true,
         // Fluorescence microscopy: dark field, magenta membranes, blue nuclei, green actin.
         far(hy, sc) {
           for (let k = 0; k < 5; k++) { const R = 24 + (k * 13) % 20, x = wrapX(k * 211 - sc * .03 + t * 2, R), y = 8 + (k * 53) % Math.max(20, hy - 50); // out-of-focus cells deep behind
@@ -481,7 +501,7 @@ const Scene = (() => {
               rect(x + 9 + (front ? a : -a), y, 2, 1, '#6fd8ff'); rect(x + 9 + (front ? -a : a), y, 2, 1, '#ff7ae0'); } }
           else if (p.k < .8) { pill(x + 1, ry - 9, 17, 7, '#ff8a3a', '#5a2208'); for (let i = 3; i < 15; i += 3) rect(x + 1 + i, ry - 7 + (i % 2), 1, 3, '#ffd08a'); } // mitochondrion with cristae
         } },
-      { at: 2000, ms: 'Hutan Hujan Tropika', en: 'Tropical Rainforest', top: '#7ec8c0', bot: '#fbe6b0',
+      { at: 2000, ms: 'Hutan Hujan Tropika', en: 'Tropical Rainforest', road: { base: '#6a4a30', tex: 'dirt', a: '#8a6440', b: '#4a3220', c: '#5a3e28', k1: '#3f8a46', k2: '#2a6a34' }, top: '#7ec8c0', bot: '#fbe6b0',
         // Misty golden-hour jungle: light rays, three canopy layers, the tualang (bee tree), hornbills.
         far(hy, sc) {
           rays(hy, sc, '#fff6c8', .14);
@@ -518,7 +538,7 @@ const Scene = (() => {
             for (let k = 0; k < 8; k++) { rect(x + 4 + k, ry - k * .6, 1, 1, '#3f8a46'); rect(x + 16 - k, ry - k * .6, 1, 1, '#3f8a46'); } }
           else { for (const s of [-1, 1]) for (let k = 0; k < 9; k++) rect(x + 10 + s * k, ry - 16 + k * k / 6, 1, 2, k % 2 ? '#2f8a4e' : '#4fbe72'); rect(x + 9, ry - 16, 2, 16, '#5c4033'); } // fern
         } },
-      { at: 5000, ms: 'Paya Bakau', en: 'Mangrove Swamp', top: '#5a4a9a', bot: '#ffb07a', dusk: true,
+      { at: 5000, ms: 'Paya Bakau', en: 'Mangrove Swamp', road: { base: '#2a1a14', tex: 'planks', a: '#8a6040', b: '#b88a5a', c: '#4a2e1c', k1: '#5a3a28', k2: '#2a1a14' }, top: '#5a4a9a', bot: '#ffb07a', dusk: true,
         // Sunset over still water: sun glitter, a perahu, back-lit mangroves full of fireflies (kelip-kelip).
         far(hy, sc) {
           const wy = hy - 26;
@@ -543,7 +563,7 @@ const Scene = (() => {
           else if (p.k < .85) { const peck = Math.sin(t * .8 + p.k * 9) > .8 ? 3 : 0; rect(x + 9, ry - 8, 1, 8, '#2a2a2a'); rect(x + 11, ry - 8, 1, 5, '#2a2a2a'); pill(x + 5, ry - 13, 10, 5, '#f8f4ee', '#5a5a6a'); // egret
             line(x + 13, ry - 12, x + 15, ry - 19 + peck, '#f8f4ee', 2); rect(x + 15, ry - 21 + peck, 3, 2, '#f8f4ee'); rect(x + 18, ry - 20 + peck, 3, 1, '#ffcc29'); }
         } },
-      { at: 8000, ms: 'Terumbu Karang', en: 'Coral Reef', top: '#062a5a', bot: '#1a8ab8', noSky: true,
+      { at: 8000, ms: 'Terumbu Karang', en: 'Coral Reef', road: { base: '#e8d4a0', tex: 'sand', a: '#f6e6bc', b: '#d4bc84', c: '#ff8fb0', k1: '#c8b078', k2: '#a8905a' }, top: '#062a5a', bot: '#1a8ab8', noSky: true,
         // Sunlit reef: swaying light shafts, a manta gliding over, a living reef wall with a bait ball circling.
         far(hy, sc) {
           rays(hy, sc, '#e8fbff', .16, true);
@@ -572,7 +592,7 @@ const Scene = (() => {
           else if (p.k < .68) { for (let k = 0; k < 5; k++) { const a = k * 1.256 - 1.57; line(x + 10, ry - 5, x + 10 + Math.cos(a) * 6, ry - 5 + Math.sin(a) * 5, '#ff6a2a', 2); } ball(x + 10, ry - 5, 2, '#ff8a4a', '#5a1a08'); } // starfish
           else for (let k = 0; k < 4; k++) for (let i = 0; i < 16; i++) rect(x + 3 + k * 5 + Math.round(Math.sin(i * .35 + t * 2 + k) * 2), ry - i, 2, 1, k % 2 ? '#3a9a5a' : '#2f7a46'); // seagrass
         } },
-      { at: 10500, ms: 'Tubuh Manusia', en: 'Human Body', top: '#1a0410', bot: '#6a1424', noSky: true,
+      { at: 10500, ms: 'Tubuh Manusia', en: 'Human Body', road: { base: '#6a1424', tex: 'tissue', a: '#8a2234', b: '#c83a4e', c: '#4a0a18', k1: '#c8283a', k2: '#6a0f1c' }, top: '#1a0410', bot: '#6a1424', noSky: true,
         // Inside an artery: heartbeat trace, a beating heart ahead, red cells tumbling past, immune cells on patrol.
         far(hy, sc) {
           for (let x = 0; x < W; x += 2) { const wx = x + sc * .08, y = 8 + Math.sin(wx * .03) * 3 + Math.sin(wx * .09) * 1.5; rect(x, 0, 2, y, '#4a0a18'); rect(x, y, 2, 2, '#8a2234'); } // vessel wall above
@@ -601,7 +621,7 @@ const Scene = (() => {
         } },
     ],
     kimia: [
-      { at: 0, ms: 'Zaman Alkimia', en: 'Age of Alchemy', top: '#1c1440', bot: '#7a4a7a', night: true,
+      { at: 0, ms: 'Zaman Alkimia', en: 'Age of Alchemy', road: { base: '#2a2440', tex: 'cobble', a: '#4a4262', b: '#6a6282', c: '#1e1a30', k1: '#4a4262', k2: '#2a2440' }, top: '#1c1440', bot: '#7a4a7a', night: true,
         // Moonlit alchemy: a stone tower with a glowing alembic in its window, coloured smoke, drifting gold sigils.
         far(hy, sc) {
           for (let k = 0; k < 6; k++) { const x = wrapX(k * 97 - sc * .02 + t * 3, 10), y = 14 + (k * 29) % Math.max(20, hy * .45) + Math.sin(t + k) * 3, a = .25 + .2 * Math.sin(t * 1.5 + k), c = '#ffd86a'; // alchemical sigils
@@ -632,7 +652,7 @@ const Scene = (() => {
           else if (p.k < .78) { blk(x + 2, ry - 4, 16, 4, '#7a3a2a'); blk(x + 3, ry - 8, 14, 4, '#2a4a7a'); blk(x + 4, ry - 11, 12, 3, '#3a6a3a'); rect(x + 12, ry - 17, 2, 6, '#f4ecd8'); const f = Math.sin(t * 12 + p.k * 9) > 0; glow(x + 13, ry - 19, 5, '#ffc86a', .3); rect(x + 13, ry - 19 - (f ? 1 : 0), 1, 2, '#ffd23f'); } // books + candle
           else { ball(x + 10, ry - 4, 5, '#8a8a92', '#2a2a30'); rect(x + 6, ry - 6, 9, 1, '#4a4a52'); line(x + 12, ry - 5, x + 17, ry - 13, '#b8a080', 2); } // mortar & pestle
         } },
-      { at: 2000, ms: 'Makmal Sekolah', en: 'School Lab', top: '#d8ecf4', bot: '#f4f6f0', noSky: true,
+      { at: 2000, ms: 'Makmal Sekolah', en: 'School Lab', road: { base: '#e8eef0', tex: 'tiles', a: '#b8c8d0', b: '#ffffff', k1: '#3a8ae8', k2: '#f4f4f0' }, top: '#d8ecf4', bot: '#f4f6f0', noSky: true,
         // Bright school lab: tiled wall, a periodic-table poster, sunlit windows, reagent shelves, a titration in progress.
         far(hy, sc) {
           for (let y = 4; y < hy; y += 6) rect(-10, y, W + 20, 1, '#c8dce6'); // tile lines
@@ -662,7 +682,7 @@ const Scene = (() => {
           else if (p.k < .78) { rect(x + 3, ry - 14, 14, 14, '#2aa84a'); rect(x + 4, ry - 13, 12, 12, '#3ac85a'); rect(x + 9, ry - 11, 2, 8, '#ffffff'); rect(x + 6, ry - 8, 8, 2, '#ffffff'); } // first-aid sign
           else { rect(x + 8, ry - 10, 4, 10, '#8a8a92'); rect(x + 8, ry - 10, 8, 2, '#8a8a92'); rect(x + 14, ry - 9, 2, 3, '#ffd23f'); } // gas tap
         } },
-      { at: 5000, ms: 'Industri Kimia', en: 'Chemical Industry', top: '#2a2a5a', bot: '#ff9a5a', dusk: true,
+      { at: 5000, ms: 'Industri Kimia', en: 'Chemical Industry', road: { base: '#6a6a72', tex: 'asphalt', a: '#7a7a84', edge: '#ffd23f', k1: '#ffd23f', k2: '#1b1b22' }, top: '#2a2a5a', bot: '#ff9a5a', dusk: true,
         // Refinery at twilight: towers glittering with work lights, a flare stack burning, spheres and a steaming cooling tower.
         far(hy, sc) {
           eachX(0, sc * .1, 300, x => { const S = Math.min(1, (hy - 14) / 90);
@@ -687,7 +707,7 @@ const Scene = (() => {
           else if (p.k < .8) { for (let k = 0; k < 6; k++) rect(x + 4 + k * 2, ry - 14 + k * 2, 2, 14 - k * 2, k % 2 ? '#ffd23f' : '#1b1b22'); rect(x + 3, ry - 1, 14, 1, '#3a3a42'); } // hazard barrier
           else { tri(x + 10, ry, 12, 16, '#ffd23f'); rect(x + 9, ry - 8, 2, 5, '#1b1b22'); rect(x + 9, ry - 2, 2, 1, '#1b1b22'); } // warning sign
         } },
-      { at: 8000, ms: 'Elektrokimia', en: 'Electrochemistry', top: '#060a24', bot: '#1a2a6a', night: true,
+      { at: 8000, ms: 'Elektrokimia', en: 'Electrochemistry', road: { base: '#0a3a2a', tex: 'circuit', a: '#c8a040', b: '#e8c860', c: '#6affff', k1: '#c8a040', k2: '#0a2a1e' }, top: '#060a24', bot: '#1a2a6a', night: true,
         // Neon night: pylons crackling, a Daniell cell with electrons racing through the wire, an electrolysis tank fizzing 2:1.
         far(hy, sc) {
           eachX(0, sc * .08, 200, x => { const S = Math.min(1, (hy - 14) / 90), ph = Math.round(70 * S);
@@ -714,7 +734,7 @@ const Scene = (() => {
           else if (p.k < .82) { for (let k = 0; k < 6; k++) { disc(x + 5 + k * 2, ry - 8, 5, '#c87a3a'); disc(x + 5 + k * 2, ry - 8, 4, '#2a1a10'); } rect(x + 3, ry - 2, 16, 2, '#5a5a62'); } // copper coil
           else { rect(x + 4, ry - 12, 12, 12, '#ffd23f'); rect(x + 4, ry - 12, 12, 1, '#fff6a0'); line(x + 11, ry - 11, x + 8, ry - 6, '#1b1b22'); line(x + 8, ry - 6, x + 12, ry - 6, '#1b1b22'); line(x + 12, ry - 6, x + 9, ry - 1, '#1b1b22'); } // high-voltage sign
         } },
-      { at: 10500, ms: 'Polimer & Bahan', en: 'Polymers & Materials', top: '#140a32', bot: '#ff5aa8', night: true, noSky: true,
+      { at: 10500, ms: 'Polimer & Bahan', en: 'Polymers & Materials', road: { base: '#1a0a2e', tex: 'neon', a: '#5a2a8a', edge: '#ff6ad8', dash: '#6ad8ff', k1: '#ff6ad8', k2: '#1a0a2e' }, top: '#140a32', bot: '#ff5aa8', night: true, noSky: true,
         // Synthwave materials lab: a glowing graphene floor, a rotating ball-and-stick molecule, a polymer chain rippling.
         far(hy, sc) {
           const hz = hy - 30, sr = Math.min(34, hz * .55), sx = W * .7; glow(sx, hz - 4, sr + 10, '#ff8ad8', .15); // striped synthwave sun
@@ -741,47 +761,132 @@ const Scene = (() => {
         } },
     ],
     fizik: [
-      { at: 0, ms: 'Mekanik Newton', en: "Newton's Mechanics", top: '#86c4ec', bot: '#f6e8b6',
-        far(hy, sc) { ridgeFill(hy, sc, .08, 16, 26, fogc('#7aa87a', .4), .012); ridgeFill(hy, sc, .18, 10, 10, '#6a9a4a', .02, '#8aba5a'); },
-        mid(hy, sc) { eachX(300, sc * .38, 140, x => { // apple tree with apples falling at g
-          rect(x + 40, hy - 50, 8, 50, '#6a4a2a'); for (const [dx, dy, r] of [[-16, -54, 18], [20, -56, 18], [4, -70, 20]]) disc(x + 44 + dx, hy + dy, r, '#3a8a3a');
-          for (const [dx, dy] of [[-20, -50], [10, -66], [26, -48], [0, -44]]) disc(x + 44 + dx, hy + dy, 2, '#e63946');
-          const ph = (t * .6) % 1, fy = hy - 44 + 40 * ph * ph; disc(x + 60, fy, 3, '#e63946'); rect(x + 60, fy - 4, 1, 2, '#5c4033'); // s = ½gt²
-          rect(x + 90, hy - 60, 2, 60, '#59607a'); rect(x + 80, hy - 60, 22, 2, '#59607a'); const a = Math.sin(t * 2.2) * .6; line(x + 91, hy - 58, x + 91 + Math.sin(a) * 30, hy - 58 + Math.cos(a) * 30, '#c9d1dc'); disc(x + 91 + Math.sin(a) * 30, hy - 58 + Math.cos(a) * 30, 4, '#ffd23f'); }); }, // pendulum
+      { at: 0, ms: 'Mekanik Newton', en: "Newton's Mechanics", road: { base: '#7a6242', tex: 'dirt', a: '#9a8058', b: '#5e4a30', c: '#6a5438', k1: '#5aa840', k2: '#3f8a30' }, top: '#7ac0f0', bot: '#f6f0c8',
+        // Summer countryside: a trebuchet's stone flying a dotted parabola, a windmill, Newton's apple tree, a big pendulum.
+        far(hy, sc) {
+          for (const [f, off, col, fog] of [[.04, 24, '#8ac07a', .4], [.09, 12, '#6aac5a', .2]]) for (let x = 0; x < W; x += 2) { const wx = x + sc * f, y = hy - off - Math.sin(wx * .018) * 8 - Math.sin(wx * .041 + 1) * 4; rect(x, y, 2, hy - y, fogc(col, fog)); rect(x, y, 2, 1, fogc(lite(col, .35), fog)); }
+          eachX(40, sc * .09, 200, x => { const b = hy - 18, mx = x + 150, a = t * 1.2; // windmill
+            for (let j = 0; j < 26; j++) rect(mx - 4 + j * .12, b - j, 8 - j * .24, 1, j % 6 ? '#f0e8d8' : '#c8b8a0'); tri(mx, b - 26, 5, 12, '#a8503a');
+            for (let k = 0; k < 4; k++) { const ang = a + k * 1.571; line(mx, b - 26, mx + Math.cos(ang) * 14, b - 26 + Math.sin(ang) * 14, '#6a4a30'); line(mx + Math.cos(ang) * 4 - Math.sin(ang) * 2, b - 26 + Math.sin(ang) * 4 + Math.cos(ang) * 2, mx + Math.cos(ang) * 14 - Math.sin(ang) * 2, b - 26 + Math.sin(ang) * 14 + Math.cos(ang) * 2, '#f4f0e6'); }
+            const tx = x + 20; line(tx, b, tx + 6, b - 14, '#6a4a30', 2); line(tx + 12, b, tx + 6, b - 14, '#6a4a30', 2); const ph = (t * .4) % 1, arm = ph < .1 ? -2.4 + ph * 16 : -.8; line(tx + 6, b - 14, tx + 6 + Math.cos(arm) * 12, b - 14 + Math.sin(arm) * 12, '#4a3220', 2); // trebuchet
+            const R = Math.min(110, W * .4), H2 = Math.min(50, hy * .45); for (let k = 0; k <= 20; k++) { const u = k / 20; if (k % 2 === 0) rect(tx + 12 + u * R, b - 20 - 4 * H2 * u * (1 - u) + u * 20, 1, 1, '#ffffff'); } // trajectory
+            if (ph > .1) { const u = (ph - .1) / .9; ball(tx + 12 + u * R, b - 20 - 4 * H2 * u * (1 - u) + u * 20, 2, '#8a8a92', '#2a2a30'); } });
+        },
+        mid(hy, sc) {
+          eachX(300, sc * .38, 150, x => { const tx = x + 40, b = hy - 1, top = b - Math.min(62, hy - 30);
+            line(tx, b, tx - 2, top + 14, '#6a4a30', 4); line(tx - 1, top + 22, tx - 16, top + 10, '#6a4a30', 2); line(tx, top + 18, tx + 14, top + 8, '#6a4a30', 2);
+            for (const [dx, dy, r] of [[-18, 6, 12], [16, 4, 12], [0, -6, 15], [-8, 10, 10], [10, 12, 10]]) ball(tx + dx, top + dy, r, '#4aa84a', '#1a4a1e');
+            for (const [dx, dy] of [[-14, 8], [12, 2], [2, -4], [-4, 14], [16, 12]]) ball(tx + dx, top + dy, 2, '#e83a3a', '#5a0a0a');
+            const ph = (t * .5) % 1.4, fy = Math.min(b - 4 - (top + 18), 9.8 * 12 * ph * ph / 2); if (ph < 1.2) ball(tx + 6, top + 18 + fy, 2, '#e83a3a', '#5a0a0a'); // falling apple: s = ½gt²
+            rect(tx + 12, b - 9, 6, 9, '#3a3a6a'); disc(tx + 15, b - 12, 3, '#f0c8a0'); rect(tx + 12, b - 15, 6, 2, '#e8e8e8'); rect(tx + 18, b - 8, 4, 3, '#c83a2a'); // Newton reading under the tree
+            const px = x + 110, ph2 = Math.sin(t * 1.6) * .6, L = Math.min(48, hy - 34); rect(px - 16, b - L - 6, 32, 2, '#6a4a30'); rect(px - 16, b - L - 6, 2, L + 6, '#6a4a30'); rect(px + 14, b - L - 6, 2, L + 6, '#6a4a30'); // pendulum frame
+            const bx = px + Math.sin(ph2) * L * .8, by = b - L - 4 + Math.cos(ph2) * L * .8; line(px, b - L - 4, bx, by, '#2a2a30'); ball(bx, by, 4, '#c8a040', '#3a2a08');
+          });
+        },
         props(ry, sc, p, x) {
-          if (p.k < .5) { for (let k = 0; k < 20; k++) rect(x + k, ry - k * .6, 1, k * .6, '#b08a5a'); const u = (t * .5 + p.k) % 1; disc(x + 18 - u * 16, ry - 12 + u * 10, 2, '#e63946'); } // ball on an inclined plane
-          else { rect(x + 10, ry - 22, 2, 22, '#59607a'); disc(x + 11, ry - 22, 3, '#8d99ae'); const h = Math.sin(t * 2 + p.k * 5) * 4; line(x + 8, ry - 22, x + 8, ry - 12 + h, '#c9d1dc'); rect(x + 5, ry - 12 + h, 6, 5, '#e63946'); line(x + 14, ry - 22, x + 14, ry - 8 - h, '#c9d1dc'); rect(x + 12, ry - 8 - h, 5, 4, '#3a86ff'); } // pulley
+          if (p.k < .3) { rect(x + 1, ry - 14, 20, 2, '#5a5a62'); rect(x + 1, ry - 14, 1, 14, '#5a5a62'); rect(x + 20, ry - 14, 1, 14, '#5a5a62'); rect(x, ry - 1, 22, 1, '#3a3a42'); // Newton's cradle
+            const s = Math.sin(t * 5), aL = s < 0 ? s * .7 : 0, aR = s > 0 ? s * .7 : 0;
+            for (let k = 0; k < 5; k++) { const a = k === 0 ? aL : k === 4 ? aR : 0, hx = x + 5 + k * 3, bx = hx + Math.sin(a) * 9, by = ry - 13 + Math.cos(a) * 9; line(hx, ry - 13, bx, by, '#8a8a92'); ball(bx, by, 1, '#c8c8d0', '#2a2a30'); } }
+          else if (p.k < .55) { for (let i = 0; i < 18; i++) rect(x + 2 + i, ry - 1 - i * .7, 1, i * .7 + 1, '#a8885a'); const u = (t * .5 + p.k) % 1; blk(x + 14 - u * u * 12, ry - 16 + u * u * 8.4, 5, 4, '#3a8ae8'); } // block sliding down the incline, accelerating
+          else if (p.k < .78) { rect(x + 2, ry - 24, 14, 2, '#5a5a62'); const ext = 8 + Math.sin(t * 4 + p.k * 9) * 4; for (let i = 0; i < ext; i++) rect(x + 8 + (i % 2 ? 2 : -2), ry - 22 + i, 1, 1, '#8a8a92'); blk(x + 5, ry - 22 + ext, 8, 5, '#e8c040'); } // spring + mass: SHM
+          else { ball(x + 10, ry - 20, 3, '#8a8a92', '#2a2a30'); line(x + 7, ry - 20, x + 7, ry - 6, '#3a3a42'); line(x + 13, ry - 20, x + 13, ry - 12, '#3a3a42'); blk(x + 4, ry - 6, 6, 6, '#c83a2a'); blk(x + 11, ry - 12, 5, 4, '#3a8ae8'); } // pulley
         } },
-      { at: 2000, ms: 'Gelombang', en: 'Waves', top: '#4f9ed8', bot: '#d6f0ff',
-        far(hy, sc) { rect(0, hy - 34, W, 34, fogc('#2f7fc0', .15)); for (let x = 0; x < W; x++) { const y1 = hy - 30 + Math.sin(x * .08 - t * 3) * 3, y2 = hy - 20 + Math.sin(x * .05 + t * 2) * 2; rect(x, y1, 1, 1, '#e8f8ff'); rect(x, y2, 1, 1, '#bfe2ff'); } },
-        mid(hy, sc) { eachX(300, sc * .38, 140, x => { // ripple tank: two sources interfering
-          rect(x, hy - 50, 120, 48, '#1f5f8f'); rect(x, hy - 50, 120, 2, '#8fc6ee');
-          for (let yy = 0; yy < 46; yy += 2) for (let xx = 0; xx < 120; xx += 2) { const d1 = Math.hypot(xx - 30, yy), d2 = Math.hypot(xx - 90, yy), v = Math.sin(d1 * .5 - t * 5) + Math.sin(d2 * .5 - t * 5); if (v > 1.2) rect(x + xx, hy - 48 + yy, 2, 2, '#bfe9ff'); else if (v < -1.2) rect(x + xx, hy - 48 + yy, 2, 2, '#16466e'); }
-          rect(x + 29, hy - 52, 3, 4, '#ffd23f'); rect(x + 89, hy - 52, 3, 4, '#ffd23f'); }); },
-        props(ry, sc, p, x) { const b = Math.sin(t * 2.5 + p.k * 7) * 2; blk(x + 6, ry - 10 + b, 9, 10, '#e63946'); rect(x + 6, ry - 6 + b, 9, 2, '#f4f4f0'); rect(x + 10, ry - 16 + b, 1, 6, '#59607a'); if ((t + p.k) % 1 < .5) rect(x + 9, ry - 18 + b, 3, 2, '#ffd23f'); } }, // buoy
-      { at: 5000, ms: 'Elektrik & Magnet', en: 'Electricity & Magnetism', top: '#3a4a8a', bot: '#ffb27a', dusk: true,
-        far(hy, sc) { SUBJ.fizik(hy, sc); },
-        mid(hy, sc) { eachX(320, sc * .38, 90, x => { // Tesla coil with arcs
-          blk(x + 20, hy - 70, 10, 70, '#8a5a3a'); for (let k = hy - 68; k < hy; k += 2) rect(x + 20, k, 10, 1, '#c97a3a'); disc(x + 25, hy - 76, 10, '#c9d1dc'); disc(x + 22, hy - 79, 3, '#ffffff');
-          if (!calm) for (let a = 0; a < 3; a++) { let lx = x + 25, ly = hy - 76; const dir = rnd() * 6.28; for (let k = 0; k < 6; k++) { const nx = lx + Math.cos(dir) * 5 + (rnd() - .5) * 6, ny = ly + Math.sin(dir) * 5 + (rnd() - .5) * 6; line(lx, ly, nx, ny, '#d8b8ff'); lx = nx; ly = ny; } } }); },
-        props(ry, sc, p, x) { if (p.k < .5) { blk(x + 2, ry - 8, 18, 8, '#e63946'); rect(x + 11, ry - 8, 9, 8, '#3a86ff'); rect(x + 2, ry - 8, 18, 1, '#ffffff'); } else { rect(x + 4, ry - 30, 2, 30, '#59607a'); rect(x + 4, ry - 30, 8, 2, '#59607a'); rect(x + 10, ry - 29, 4, 2, '#fff3a3'); } } },
-      { at: 8000, ms: 'Cahaya & Optik', en: 'Light & Optics', top: '#10183a', bot: '#5a3a7a', night: true,
-        far(hy, sc) { eachX(60, sc * .1, 200, x => { // prism splitting white light into a spectrum
-          line(x - 60, hy - 90, x + 40, hy - 70, '#f4f4f0', 2); tri(x + 50, hy - 50, 36, 40, 'rgba(200,230,255,.5)');
-          ['#ff4d5e', '#ff9f1c', '#ffd23f', '#8be08e', '#5ad0ff', '#3a6aff', '#b07cff'].forEach((c, k) => line(x + 58, hy - 70, x + 220, hy - 80 + k * 6, c, 2)); }); },
-        mid(hy, sc) { eachX(320, sc * .38, 80, x => { // lighthouse with sweeping beam
-          for (let k = 0; k < 70; k++) rect(x + 20 + k * .1, hy - k, 20 - k * .2, 1, (k / 10 | 0) % 2 ? '#e63946' : '#f4f4f0');
-          rect(x + 22, hy - 84, 16, 14, '#2b2d42'); rect(x + 24, hy - 82, 12, 10, '#fff3a3'); tri(x + 30, hy - 84, 8, 20, '#e63946');
-          const a = Math.sin(t * 1.2) * .5; cx.globalAlpha *= .25; cx.fillStyle = '#fff3a3'; cx.beginPath(); cx.moveTo(x + 30, hy - 77); cx.lineTo(x + 30 + Math.cos(a) * 200, hy - 77 + Math.sin(a) * 200 - 20); cx.lineTo(x + 30 + Math.cos(a) * 200, hy - 77 + Math.sin(a) * 200 + 20); cx.fill(); cx.globalAlpha /= .25; }); },
-        props(ry, sc, p, x) { rect(x + 9, ry - 6, 2, 6, '#59607a'); disc(x + 10, ry - 14, 7, '#a8e6ff'); disc(x + 10, ry - 14, 5, '#d8f4ff'); rect(x + 7, ry - 17, 2, 2, '#ffffff'); } }, // lens on stand
-      { at: 10500, ms: 'Angkasa & Kuantum', en: 'Space & Quantum', top: '#04051a', bot: '#1c2250', night: true, noSky: true,
-        far(hy, sc) { disc(W * .2, hy * .35, 14, '#e9c46a'); rect(W * .2 - 22, hy * .35 - 1, 44, 2, '#f4e3b2'); disc(W * .55, hy * .2, 6, '#c0583a'); disc(W * .55 - 2, hy * .2 - 2, 2, '#e88a6a');
-          cx.globalAlpha *= .15; disc(W * .8, hy * .4, 40, '#b07cff'); disc(W * .75, hy * .45, 30, '#5ad0ff'); cx.globalAlpha /= .15; },
-        mid(hy, sc) { eachX(300, sc * .38, 120, x => { // Bohr atom: nucleus and orbiting electrons
-          const cx0 = x + 60, cy0 = hy - 56; for (let k = 0; k < 3; k++) for (let a = 0; a < 6.28; a += .08) rect(cx0 + Math.cos(a) * (18 + k * 12), cy0 + Math.sin(a) * (8 + k * 6), 1, 1, 'rgba(168,230,255,.5)');
-          for (const [dx, dy, c] of [[-2, -2, '#e63946'], [2, 0, '#8d99ae'], [-1, 2, '#e63946'], [2, -3, '#8d99ae']]) disc(cx0 + dx, cy0 + dy, 3, c);
-          for (let k = 0; k < 3; k++) { const a = t * (2.5 - k * .6) + k * 2; disc(cx0 + Math.cos(a) * (18 + k * 12), cy0 + Math.sin(a) * (8 + k * 6), 2, '#5ad0ff'); } }); },
-        props(ry, sc, p, x) { rect(x + 9, ry - 10, 3, 10, '#8d99ae'); for (let k = -10; k <= 10; k++) rect(x + 10 + k, ry - 16 - Math.round(k * k / 12) - k * .3, 1, 2, '#eef1f5'); if ((t * 1.5 + p.k) % 2 < 1) rect(x + 16, ry - 26, 2, 2, '#ff4d5e'); } }, // radio dish
+      { at: 2000, ms: 'Gelombang', en: 'Waves', road: { base: '#c8a878', tex: 'planks', a: '#e0c494', b: '#f6dcaa', c: '#9a7a4e', k1: '#f4f4f0', k2: '#3aa8e8' }, top: '#3aa8e8', bot: '#e8f8ff',
+        // Bright beach: rolling sine waves, a sailboat, a speaker stack pushing out sound fronts, a standing wave on a string.
+        far(hy, sc) {
+          const sy = hy - 34;
+          for (const [k, col, amp, f, sp] of [[0, '#2a7ac8', 2, .05, 1], [1, '#3a98e0', 3, .07, 1.6], [2, '#5ab8f0', 4, .09, 2.3]]) for (let x = 0; x < W; x++) { const y = sy + k * 9 + Math.sin(x * f - t * sp + k) * amp; rect(x, y, 1, hy - y, col); if (Math.sin(x * f - t * sp + k) > .85) rect(x, y, 1, 1, '#ffffff'); }
+          const bx = wrapX(80 - sc * .04 + t * 4, 20), by = sy + 3 + Math.sin(t * 2) * 2; for (let k = 0; k < 3; k++) rect(bx + k, by + k, 16 - k * 2, 1, '#f4f4f0'); rect(bx + 8, by - 14, 1, 14, '#3a2a1a'); for (let j = 0; j < 12; j++) rect(bx + 9, by - 13 + j, j * .7 + 1, 1, '#ff5a5a'); // sailboat
+          for (let k = 0; k < 3; k++) { const gx = wrapX(k * 120 + t * 12 - sc * .02, 8), gy = 18 + k * 8 + Math.sin(t * 2 + k) * 3, f = Math.sin(t * 6 + k) > 0 ? 1 : 0; rect(gx - 3, gy - f, 3, 1, '#f4f4f0'); rect(gx, gy, 1, 1, '#f4f4f0'); rect(gx + 1, gy - f, 3, 1, '#f4f4f0'); } // gulls
+        },
+        mid(hy, sc) {
+          eachX(300, sc * .38, 160, x => { const b = hy - 1, sh = Math.min(54, hy - 30), beat = Math.max(0, Math.sin(t * 8));
+            blk(x + 10, b - sh, 22, sh, '#2a2a32'); for (const [dy, r] of [[10, 6], [sh * .5 + 2, 8], [sh - 10, 5]]) { if (dy > sh - 4) continue; disc(x + 21, b - sh + dy, r + 1, '#5a5a62'); disc(x + 21, b - sh + dy, r - Math.round(beat), '#1b1b22'); disc(x + 21, b - sh + dy, 2, '#8a8a92'); } // speaker stack
+            for (let k = 0; k < 4; k++) { const r = ((t * 30 + k * 14) % 56) + 8, g = cx.globalAlpha; cx.globalAlpha = g * (1 - r / 64); for (let a = -.9; a <= .9; a += .08) rect(x + 32 + Math.cos(a) * r, b - sh / 2 + Math.sin(a) * r, 1, 1, '#ffffff'); cx.globalAlpha = g; } // sound fronts
+            const x0 = x + 96, x1 = x + 150, sy2 = b - 20; rect(x0 - 1, sy2 - 14, 2, 34, '#6a4a30'); rect(x1, sy2 - 14, 2, 34, '#6a4a30'); // standing wave, 3 loops
+            for (let i = 0; i <= x1 - x0; i++) { const y = Math.sin(i / (x1 - x0) * Math.PI * 3) * Math.cos(t * 9) * 8; rect(x0 + i, sy2 + y, 1, 1, '#ffd23f'); rect(x0 + i, sy2 - y, 1, 1, 'rgba(255,210,63,.35)'); }
+          });
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .3) { const v = Math.sin(t * 40) > 0 ? 1 : 0; rect(x + 9, ry - 6, 2, 6, '#8a8a92'); rect(x + 6 - v, ry - 18, 2, 12, '#c8c8d0'); rect(x + 12 + v, ry - 18, 2, 12, '#c8c8d0'); rect(x + 6, ry - 7, 8, 2, '#c8c8d0'); // tuning fork
+            for (let k = 1; k < 3; k++) for (let a = -.7; a < .7; a += .2) rect(x + 15 + Math.cos(a) * k * 4, ry - 12 + Math.sin(a) * k * 4, 1, 1, '#ffffff'); }
+          else if (p.k < .55) { const bob = Math.round(Math.sin(t * 2 + p.k * 9) * 2); pill(x + 4, ry - 9 + bob, 12, 6, '#ff5a3a', '#4a0a08'); rect(x + 4, ry - 7 + bob, 12, 1, '#f4f4f0'); rect(x + 9, ry - 16 + bob, 2, 7, '#5a5a62'); ball(x + 10, ry - 17 + bob, 2, '#ffd23f', '#5a3a08'); } // buoy
+          else if (p.k < .8) { for (let i = 0; i < 22; i++) { const c = Math.sin(i * .6 - t * 6) * .5 + .5, xx = x + i * (.7 + c * .5); rect(xx, ry - 9, 1, 7, c > .7 ? '#ff6ad8' : '#c84aa8'); } } // slinky: compressions travelling
+          else { line(x + 10, ry, x + 10, ry - 20, '#8a6a4a'); for (let k = -6; k <= 6; k++) rect(x + 10 + k, ry - 20 + Math.abs(k) * .5, 1, 1, k % 2 ? '#ff5a5a' : '#ffffff'); for (let k = -6; k <= 6; k++) rect(x + 10 + k, ry - 19 + Math.abs(k) * .5, 1, 1, k % 2 ? '#ff5a5a' : '#ffffff'); } // beach umbrella
+        } },
+      { at: 5000, ms: 'Elektrik & Magnet', en: 'Electricity & Magnetism', road: { base: '#1e2230', tex: 'wet', a: '#3a4a6a', b: '#8aa8d8', edge: '#c8d0dc', dash: '#c8d0dc', k1: '#c8d0dc', k2: '#2a2e3a' }, top: '#080c1c', bot: '#2a3050', noSky: true,
+        // Thunderstorm: rain, lightning that lights the sky, a Tesla coil throwing arcs, a bar magnet's field lines in iron filings.
+        far(hy, sc) {
+          const lp = (t * .35) % 1, strike = lp < .06, bx0 = 40 + hs(Math.floor(t * .35)) * (W - 80);
+          if (strike && !calm) { const g = cx.globalAlpha; cx.globalAlpha = g * (1 - lp / .06) * .45; rect(-10, 0, W + 20, hy, '#c8d8ff'); cx.globalAlpha = g; }
+          for (let k = 0; k < 7; k++) { const x = wrapX(k * 70 - sc * .03 + t * 4, 40), y = 8 + (k % 3) * 8; blob(x, y, 22, k, '#1a2038'); blob(x - 4, y - 3, 18, k, '#262c48'); } // storm clouds
+          for (let x = 0; x < W; x += 2) { const h = 8 + Math.round(hs(Math.floor((x + sc * .06) / 12)) * 22); rect(x, hy - h, 2, h, '#141828'); if (hs(x * 7 + h) > .93) rect(x, hy - h + 4, 1, 1, '#ffd98a'); } // city
+          if (strike && !calm) { let px = bx0, py = 14; for (let k = 0; k < 14 && py < hy - 10; k++) { const nx = px + (hs(k + Math.floor(t * .35) * 31) - .5) * 14, ny = py + (hy - 20) / 12; line(px, py, nx, ny, '#ffffff', 2); if (k === 5) line(nx, ny, nx + 12, ny + 14, '#c8d8ff'); px = nx; py = ny; } } // bolt
+          const g = cx.globalAlpha; cx.globalAlpha = g * .35; for (let k = 0; k < 60; k++) { const rx = wrapX(k * 23 - t * 60, 4), ry = ((k * 41 + t * 160) % (hy + 10)); line(rx, ry, rx - 2, ry + 5, '#8aa0c8'); } cx.globalAlpha = g; // rain
+        },
+        mid(hy, sc) {
+          eachX(300, sc * .38, 170, x => { const b = hy - 1, ch = Math.min(56, hy - 30), c0 = x + 30;
+            rect(c0 - 8, b - 6, 16, 6, '#3a3a42'); for (let j = 0; j < ch - 14; j++) rect(c0 - 4, b - 6 - j, 8, 1, j % 2 ? '#c87a3a' : '#e89a5a'); // secondary coil
+            const ty = b - ch; ball(c0, ty, 7, '#c8c8d0', '#2a2a30'); rect(c0 - 11, ty + 1, 22, 3, '#a8a8b0'); // toroid
+            if (!calm) for (let k = 0; k < 3; k++) if (Math.sin(t * 13 + k * 2.1) > .2) { let px = c0, py = ty, a = -2.6 + k * 1.1 + Math.sin(t * 7 + k) * .4; for (let s = 0; s < 7; s++) { const nx = px + Math.cos(a) * 4 + (Math.random() - .5) * 3, ny = py + Math.sin(a) * 4 + (Math.random() - .5) * 3; line(px, py, nx, ny, '#c8b8ff'); px = nx; py = ny; } glow(px, py, 4, '#a88aff', .4); }
+            glow(c0, ty, 14, '#8a6aff', .15);
+            const mx = x + 112, my = b - 22, ML = 36; // bar magnet with field lines
+            for (let k = 1; k <= 4; k++) { const r = k * 6; for (let a = 0; a < 6.28; a += .12) { const fx = mx + Math.cos(a) * (ML / 2 + r * .9), fy = my + Math.sin(a) * r; if (Math.abs(fx - mx) < ML / 2 && Math.abs(fy - my) < 4) continue; if ((a * 10 + k) % 2 < 1.3) rect(fx, fy, 1, 1, '#9aa8c8'); } }
+            rect(mx - ML / 2, my - 4, ML / 2, 8, '#e83a3a'); rect(mx, my - 4, ML / 2, 8, '#3a6ae8'); rect(mx - ML / 2, my - 4, ML, 1, '#ffffff'); rect(mx - ML / 2 + 3, my - 1, 2, 3, '#ffffff'); rect(mx + ML / 2 - 6, my - 1, 3, 3, '#ffffff'); // N / S
+          });
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .35) { ball(x + 10, ry - 7, 7, '#c8a040', '#3a2a08'); disc(x + 10, ry - 7, 5, '#f4f0e6'); const a = -1.57 + Math.sin(t * 3 + p.k * 9) * .3 * Math.exp(-((t + p.k * 5) % 4)); line(x + 10, ry - 7, x + 10 + Math.cos(a) * 4, ry - 7 + Math.sin(a) * 4, '#e83a3a'); line(x + 10, ry - 7, x + 10 - Math.cos(a) * 4, ry - 7 - Math.sin(a) * 4, '#3a3a42'); } // compass settling
+          else if (p.k < .65) { for (let k = 0; k < 9; k++) { const a = Math.PI + k * Math.PI / 8; rect(x + 10 + Math.cos(a) * 7, ry - 10 + Math.sin(a) * 7, 3, 3, k < 2 || k > 6 ? (k < 2 ? '#e83a3a' : '#3a6ae8') : '#c83a3a'); } rect(x + 2, ry - 10, 3, 9, '#e8e8f0'); rect(x + 15, ry - 10, 3, 9, '#e8e8f0'); for (let k = 0; k < 3; k++) rect(x + 4 + k * 2, ry - 1 + k % 2, 4, 1, '#c8c8d0'); } // horseshoe magnet + paperclips
+          else { rect(x + 3, ry - 8, 16, 8, '#3a3a42'); for (let k = 0; k < 7; k++) rect(x + 4 + k * 2, ry - 8, 1, 8, '#c87a3a'); const a = (t * 3) % 1; rect(x + 3 + a * 16, ry - 11, 2, 1, '#6affff'); rect(x + 19 - a * 16, ry + 0, 2, 1, '#6affff'); } // solenoid, current flowing
+        } },
+      { at: 8000, ms: 'Cahaya & Optik', en: 'Light & Optics', road: { base: '#10142a', tex: 'neon', a: '#22284a', edge: '#ffffff', dash: '#ffd23f', k1: '#ff4a5a', k2: '#4a8aff' }, top: '#040818', bot: '#1a2a4a', night: true, noSky: true,
+        // Under the aurora: a prism fanning white light into a spectrum, a lens bringing rays to a focus, lasers off mirrors.
+        far(hy, sc) {
+          for (let b = 0; b < 3; b++) for (let x = 0; x < W; x += 2) { const wx = x + sc * .02 + b * 50, y0 = 12 + b * 8 + Math.sin(wx * .02 + t * .5 + b) * 8, h = 16 + Math.sin(wx * .05 + t) * 8, g = cx.globalAlpha; // aurora curtains
+            cx.globalAlpha = g * (.12 + .1 * Math.sin(wx * .07 + t * 1.3)); rect(x, y0, 2, h, b === 1 ? '#a86aff' : '#4affa8'); cx.globalAlpha = g; }
+          ridgeFill(hy, sc, .05, 10, 6, '#0a1024', .015, '#1a2a4a'); ridgeFill(hy, sc, .1, 6, 0, '#060a18', .025);
+        },
+        mid(hy, sc) {
+          eachX(300, sc * .38, 180, x => { const b = hy - 1, py = b - 22, px = x + 50, ps = 16; // prism
+            line(x - 40, py + 4, px - 6, py + 2, '#ffffff', 2); glow(px - 6, py + 2, 5, '#ffffff', .3);
+            const spec = ['#ff3a3a', '#ff8a2a', '#ffe82a', '#4aff6a', '#3ab8ff', '#4a5aff', '#b04aff']; spec.forEach((c, k) => { const g = cx.globalAlpha; cx.globalAlpha = g * .85; line(px + 4, py + 2, px + 46, py - 10 + k * 4.5 + Math.sin(t * 2) * .5, c, 2); cx.globalAlpha = g; });
+            for (let j = 0; j < ps; j++) { const w = j * .65; rect(px - w, py - ps / 2 + j, w * 2, 1, j < 3 ? '#e8f4ff' : 'rgba(200,230,255,.55)'); rect(px - w, py - ps / 2 + j, 1, 1, '#ffffff'); }
+            const lx = x + 130, ly = b - 26; for (let j = -12; j <= 12; j++) { const w = Math.round(3 * Math.sqrt(1 - (j / 12) ** 2)); rect(lx - w, ly + j, w * 2, 1, 'rgba(180,230,255,.6)'); rect(lx - w, ly + j, 1, 1, '#e8f8ff'); } rect(lx - 1, ly + 12, 2, b - ly - 12, '#5a5a62'); // convex lens
+            for (let k = -2; k <= 2; k++) { const yy = ly + k * 4; line(lx - 30, yy, lx, yy, '#ff5a5a'); line(lx, yy, lx + 24, ly, '#ff5a5a'); } glow(lx + 24, ly, 4, '#ff8a8a', .5); // rays to the focus
+          });
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .35) { rect(x + 2, ry - 4, 5, 4, '#3a3a42'); line(x + 7, ry - 3, x + 15, ry - 3, '#ff2a4a'); line(x + 15, ry - 3, x + 15, ry - 24, '#ff2a4a'); glow(x + 15, ry - 3, 3, '#ff2a4a', .5); line(x + 12, ry, x + 18, ry - 6, '#c8d8e8', 2); } // laser off a 45° mirror
+          else if (p.k < .65) { rect(x + 7, ry - 6, 6, 6, '#3a3a42'); for (let k = 0; k < 9; k++) { const a = -2.6 + k * .14, len = 10 + (k % 3) * 2, ex = x + 10 + Math.cos(a) * len, ey = ry - 6 + Math.sin(a) * len, c = ['#ff6ad8', '#6ad8ff', '#ffd23f'][(k + Math.floor(t * 2)) % 3]; line(x + 10, ry - 6, ex, ey, 'rgba(200,220,255,.35)'); rect(ex, ey, 2, 2, c); glow(ex, ey, 2, c, .4); } } // fibre-optic lamp
+          else { const on = .6 + .4 * Math.sin(t * 2 + p.k * 9); glow(x + 10, ry - 12, 10, '#fff4a0', .25 * on); ball(x + 10, ry - 12, 5, '#fff8c0', '#5a4a10'); rect(x + 8, ry - 7, 5, 4, '#8a8a92'); rect(x + 9, ry - 3, 3, 3, '#5a5a62'); } // bulb
+        } },
+      { at: 10500, ms: 'Angkasa & Kuantum', en: 'Space & Quantum', road: { base: '#0a0820', tex: 'neon', a: '#1e1a48', edge: '#8a6aff', dash: '#6ad8ff', k1: '#8a6aff', k2: '#0a0820' }, top: '#02030f', bot: '#140a3a', night: true, noSky: true,
+        // Deep space: a turning spiral galaxy, nebula glow, a ringed planet, a giant Bohr atom, Schrodinger's box.
+        far(hy, sc) {
+          for (let j = 0; j < 7; j++) { glow(W * .3 + (hs(j) - .5) * 70, hy * .38 + (hs(j + 9) - .5) * 30, 8 + hs(j + 3) * 12, j % 2 ? '#8a3aff' : '#ff4ad8', .06); glow(W * .62 + (hs(j + 20) - .5) * 80, hy * .55 + (hs(j + 29) - .5) * 26, 8 + hs(j + 23) * 12, j % 2 ? '#2ac8ff' : '#3a6aff', .05); } // nebulae
+          const gx = wrapX(W * .2 - sc * .01, 40), gy = hy * .3; for (let k = 0; k < 180; k++) { const arm = k % 2, u = k / 180, r = 2 + u * 30, a = arm * Math.PI + u * 5.2 + t * .1, j = (hs(k) - .5) * (2 + u * 4); rect(gx + Math.cos(a) * r * 1.4 + j, gy + Math.sin(a) * r * .55 + j * .4, 1, 1, u < .2 ? '#fff4d0' : k % 5 ? '#a8a8ff' : '#ff8ad8'); } glow(gx, gy, 6, '#fff4d0', .4); // galaxy
+          const sx = wrapX(W * .78 - sc * .015, 30), sy = hy * .42; // ringed planet
+          for (let a = Math.PI; a < Math.PI * 2; a += .03) rect(sx + Math.cos(a) * 22, sy + Math.sin(a) * 5, 2, 1, '#d8b878');
+          ball(sx, sy, 11, '#e8a860', '#3a1a08'); rect(sx - 10, sy - 2, 20, 1, '#c88848'); rect(sx - 9, sy + 3, 18, 1, '#c88848');
+          for (let a = 0; a < Math.PI; a += .03) rect(sx + Math.cos(a) * 22, sy + Math.sin(a) * 5, 2, 1, '#f4d898');
+          const sp = (t * .5) % 1; if (sp < .3) { const u = sp / .3; line(W * .9 - u * 80, 10 + u * 30, W * .9 - u * 80 + 8, 10 + u * 30 - 3, '#ffffff'); } // shooting star
+        },
+        mid(hy, sc) {
+          eachX(300, sc * .34, 120, x => { const c0 = x + 60, cy0 = hy - Math.min(50, hy * .45), R = Math.min(34, hy * .3);
+            glow(c0, cy0, R * 1.2, '#6a4aff', .1);
+            for (let o = 0; o < 3; o++) { const tilt = o * 1.047 + .3, ca = Math.cos(tilt), sa = Math.sin(tilt);
+              for (let a = 0; a < 6.28; a += .06) { const ex = Math.cos(a) * R, ey = Math.sin(a) * R * .32; rect(c0 + ex * ca - ey * sa, cy0 + ex * sa + ey * ca, 1, 1, 'rgba(160,200,255,.55)'); }
+              const a = t * (1.6 + o * .5) + o * 2, ex = Math.cos(a) * R, ey = Math.sin(a) * R * .32, px = c0 + ex * ca - ey * sa, py = cy0 + ex * sa + ey * ca; glow(px, py, 4, '#6ad8ff', .4); ball(px, py, 2, '#6ad8ff', '#0a2a4a'); } // electron orbits
+            for (const [dx, dy, c] of [[-2, -2, '#ff4a5a'], [2, -1, '#9a9aa8'], [-1, 2, '#9a9aa8'], [2, 2, '#ff4a5a'], [0, 0, '#ff4a5a']]) ball(c0 + dx, cy0 + dy, 3, c, '#1a0a1a'); // nucleus
+          });
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .3) { const lid = Math.max(0, Math.sin(t * 1.5 + p.k * 9)) * 4; blk(x + 3, ry - 12, 15, 12, '#a8784a'); rect(x + 3, ry - 13 - lid, 15, 2, '#c8986a'); // Schrodinger's box: eyes peek when the lid lifts
+            if (lid > 2) { rect(x + 7, ry - 12, 2, 1, '#ffd23f'); rect(x + 12, ry - 12, 2, 1, '#ffd23f'); } rect(x + 9, ry - 7, 3, 3, '#3a2414'); }
+          else if (p.k < .55) { const fy = Math.sin(t * 1.4 + p.k * 7) * 3; rect(x + 8, ry - 18 + fy, 6, 5, '#c8c8d0'); rect(x, ry - 17 + fy, 7, 3, '#3a5ad0'); rect(x + 15, ry - 17 + fy, 7, 3, '#3a5ad0'); for (let k = 0; k < 3; k++) { rect(x + 1 + k * 2, ry - 17 + fy, 1, 3, '#6a8aff'); rect(x + 16 + k * 2, ry - 17 + fy, 1, 3, '#6a8aff'); } rect(x + 10, ry - 22 + fy, 1, 4, '#c8c8d0'); if ((t * 2) % 1 < .5) rect(x + 10, ry - 23 + fy, 1, 1, '#ff4a5a'); } // satellite
+          else { for (let k = 0; k < 2; k++) { const px = ((t * 30 + k * 40 + p.k * 50) % 60) - 10; for (let i = 0; i < 10; i++) rect(x + px + i, ry - 10 - k * 8 + Math.sin(i * 1.2 + t * 12) * 2, 1, 1, k ? '#ffd23f' : '#6affa8'); glow(x + px + 10, ry - 10 - k * 8, 2, k ? '#ffd23f' : '#6affa8', .5); } } // photons
+        } },
     ],
     sains: [
       { at: 0, ms: 'Ladang & Tanaman', en: 'Farm & Crops', top: '#86c8ec', bot: '#f6eab6',
@@ -923,11 +1028,8 @@ const Scene = (() => {
     for (const [i, w] of zw) { const z = Z[i]; if (z.props) { cx.globalAlpha = w; for (const p of props) eachX(p.x, cruise, 30, x => z.props(Vy, cruise, p, x)); cx.globalAlpha = 1; } else drawProps(i, w, Vy, cruise); }
 
     // road, kerb and the deep ground the UI sits on
-    rect(-10, Vy, W + 20, 18, '#3b3e48');
-    cx.fillStyle = '#464a56'; for (let i = 0; i < 70; i++) cx.fillRect(Math.round(((i * 37 - cruise) % W + W) % W), Vy + 2 + (i * 5) % 15, 1, 1);
-    rect(-10, Vy, W + 20, 1, '#f4f4f0'); rect(-10, Vy + 17, W + 20, 1, '#f4f4f0');
-    cx.fillStyle = '#f4f4f0'; for (let x = -(cruise % 24); x < W; x += 24) cx.fillRect(Math.round(x), Vy + 9, 12, 1);
-    for (let x = -(cruise % 8); x < W + 8; x += 8) { rect(x, Vy + 18, 4, 3, '#ffd23f'); rect(x + 4, Vy + 18, 4, 3, '#1b1b22'); }
+    drawRoad(Vy, cruise, Z === ZONES ? null : Z[zw[0][0]].road); // each era paves its own road; cross-fade into the next
+    for (let k = 1; k < zw.length; k++) { const [i, w] = zw[k]; if (Z !== ZONES) { cx.globalAlpha = w; drawRoad(Vy, cruise, Z[i].road); cx.globalAlpha = 1; } }
     const dg = cx.createLinearGradient(0, Vy + 21, 0, H); dg.addColorStop(0, '#1f2a3a'); dg.addColorStop(1, '#080b12');
     cx.fillStyle = dg; cx.fillRect(-10, Vy + 21, W + 20, H);
     cx.fillStyle = 'rgba(255,255,255,.04)'; for (let i = 0; i < 90; i++) cx.fillRect(((i * 71 - cruise * .5) % W + W) % W | 0, Vy + 26 + (i * 53) % Math.max(1, H - Vy - 26), 2, 1);
