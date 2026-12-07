@@ -4,12 +4,23 @@
 import BANK from '../../data.js';
 import KKMatch from '../../match.js';
 
-const MAX = 6, LIVES = 3, COUNT_MS = 3000;
+const MAX = 6, COUNT_MS = 3000;
 // Every turn gets at least TURN_MIN s (the hidden fuse is pushed out if it would pop sooner). Wrong answers
 // burn 1 s but never below TURN_FLOOR s of that turn. A right answer earns +BONUS s on your next turn.
 const TURN_MIN = 10, TURN_FLOOR = 7, BONUS = 1;
 const accepts = q => [q.en?.[1], q.ms[1], ...(q.alt || [])].filter(Boolean);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// Class settings the monitor can change in the lobby. qs = questions before the bell (0 = until one student is left).
+const DIFFS = ['all', 'easy', 'medium', 'hard'], QS = [0, 10, 20, 30];
+export function normSet(m = {}, prev = { sub: 'all', diff: 'all', qs: 0, base: 12, strict: true, lives: 3 }) {
+  const v = { ...prev, ...(m && typeof m === 'object' ? m : {}) };
+  return { sub: BANK.subjects.some(s => s.id === v.sub) ? v.sub : 'all', diff: DIFFS.includes(v.diff) ? v.diff : 'all',
+    qs: QS.includes(+v.qs) ? +v.qs : 0, base: Math.min(20, Math.max(8, Math.round(+v.base) || 12)), strict: !!v.strict,
+    lives: Math.min(5, Math.max(1, Math.round(+v.lives) || 3)) };
+}
+// Same rule as ilmu.js seedDifficulty for term questions: longer answers, several near-miss terms and long
+// definitions make a question harder.
+const diffOf = q => ['easy', 'medium', 'hard'][Math.min(2, (q.ms[1].trim().split(/\s+/).length > 1) + (Object.keys(q.rel || {}).length >= 2) + (q.ms[0].length > 95))];
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, n);
 
 export class Game {
@@ -18,7 +29,7 @@ export class Game {
     Object.assign(this, { send, broadcast, swatMs, countMs });
     this.players = [];        // {pid (public), token (secret), name, av, hp, merit, on, ready, cfg}
     this.conns = new Map();   // connId -> pid
-    this.phase = 'lobby'; this.host = null; this.set = { sub: 'all', base: 12, strict: true };
+    this.phase = 'lobby'; this.host = null; this.set = normSet(); this.asked = 0;
     this.cur = 0; this.round = 0; this.q = null; this.deck = []; this.turnAt = 0;
     this.fuseEnd = 0; this.timer = null; this.ev = null; this.n = 0; this.countEnd = 0;
   }
@@ -28,8 +39,9 @@ export class Game {
     let p = this.players.find(p => p.token === m.token && m.token);
     if (!p) {
       if (!this.waiting()) return this.send(connId, { t: 'no', why: 'started' });
+      if (!this.players.length) this.set = normSet(m.cfg); // the first student in brings their usual settings
       if (this.players.length >= MAX) return this.send(connId, { t: 'no', why: 'full' });
-      p = { pid: crypto.randomUUID().slice(0, 8), token: clean(m.token, 64) || crypto.randomUUID(), hp: LIVES, merit: 0, ready: false };
+      p = { pid: crypto.randomUUID().slice(0, 8), token: clean(m.token, 64) || crypto.randomUUID(), hp: this.set.lives, merit: 0, ready: false };
       this.players.push(p);
     }
     Object.assign(p, { name: clean(m.name, 12) || 'Murid', av: Math.abs(m.av | 0) % 6, on: true, cfg: m.cfg });
@@ -52,17 +64,16 @@ export class Game {
     if (m.t === 'hello') return this.hello(connId, m);
     if (!pid) return;
     if (m.t === 'ready' && this.waiting()) { const p = this.byPid(pid); p.ready = !!m.on; this.event({ k: 'ready', seat: this.players.indexOf(p), on: p.ready }); this.count(); return this.push(); }
+    if (m.t === 'set' && this.waiting() && pid === this.host) { this.set = normSet(m.set, this.set); return this.push(); } // monitor only
     if (m.t === 'answer') return this.answer(pid, clean(m.text, 60));
     if (m.t === 'typing' && this.phase === 'play' && this.players[this.cur].pid === pid) this.broadcast({ t: 'typing', on: !!m.on });
   }
 
   // ---- game ----
   start() {
-    const m = this.byPid(this.host)?.cfg || {}, sub = BANK.subjects.some(s => s.id === m.sub) ? m.sub : 'all';
-    this.set = { sub, base: Math.min(20, Math.max(8, +m.base || 12)), strict: !!m.strict };
     this.players = this.players.filter(p => p.on);
-    for (const p of this.players) { p.hp = LIVES; p.merit = 0; p.ready = false; p.bonus = 0; }
-    this.deck = []; this.cur = 0; this.round = 0; this.phase = 'play'; this.countEnd = 0;
+    for (const p of this.players) { p.hp = this.set.lives; p.merit = 0; p.ready = false; p.bonus = 0; }
+    this.deck = []; this.cur = 0; this.round = 0; this.asked = 0; this.phase = 'play'; this.countEnd = 0;
     this.event({ k: 'start' }); this.fuse(); this.turn();
   }
   // "Selamat pagi, cikgu!": more than half of the class greets -> 3 s countdown -> start. Drops to half or less -> cancel.
@@ -81,8 +92,11 @@ export class Game {
   }
   arm() { clearTimeout(this.timer); this.timer = setTimeout(() => this.pop(), Math.max(0, this.fuseEnd - Date.now())); }
   turn() {
-    if (!this.deck.length) this.deck = shuffle(BANK.terms.filter(q => this.set.sub === 'all' || q.s === this.set.sub));
-    this.q = this.deck.pop(); this.turnAt = Date.now();
+    if (!this.deck.length) {
+      const pool = BANK.terms.filter(q => this.set.sub === 'all' || q.s === this.set.sub), tier = pool.filter(q => this.set.diff === 'all' || diffOf(q) === this.set.diff);
+      this.deck = shuffle(tier.length >= 4 ? tier : pool); // too few at that level: use the whole subject
+    }
+    this.q = this.deck.pop(); this.turnAt = Date.now(); this.asked++;
     const p = this.players[this.cur], min = this.turnAt + (TURN_MIN + (p.bonus || 0)) * 1000; p.bonus = 0;
     if (this.fuseEnd < min) { this.fuseEnd = min; this.arm(); }
     this.push();
@@ -94,8 +108,9 @@ export class Game {
     const q = this.q, r = KKMatch.check(text, accepts(q), Object.keys(q.rel || {}));
     if (r.kind === 'exact' || r.kind === 'fuzzy') {
       p.merit++; p.bonus = BONUS; let life = false;
-      if (p.merit >= 3) { p.merit = 0; if (p.hp < LIVES) { p.hp++; life = true; } }
+      if (p.merit >= 3) { p.merit = 0; if (p.hp < this.set.lives) { p.hp++; life = true; } }
       this.event({ k: 'right', seat: this.cur, ans: this.reveal(), life });
+      if (this.limit()) return this.bell();
       this.pass(); this.turn();
     } else if (r.kind === 'hint') this.event({ k: 'hint', seat: this.cur, hint: q.rel[r.word] }, true);
     else if (r.kind === 'close') this.event({ k: 'close', seat: this.cur, word: r.word }, true);
@@ -109,9 +124,15 @@ export class Game {
     const p = this.players[this.cur]; p.hp--; p.merit = 0;
     this.phase = 'swat'; this.event({ k: 'pop', seat: this.cur, ans: this.reveal(), out: p.hp <= 0 }); this.push();
     this.timer = setTimeout(() => {
-      if (this.players.filter(x => x.hp > 0).length <= 1) { this.phase = 'over'; this.event({ k: 'win', seat: this.players.findIndex(x => x.hp > 0) }); return this.push(); }
+      if (this.players.filter(x => x.hp > 0).length <= 1 || this.limit()) return this.bell();
       this.phase = 'play'; this.pass(); this.fuse(); this.turn();
     }, this.swatMs);
+  }
+  limit() { return this.set.qs > 0 && this.asked >= this.set.qs; }
+  bell() { // class over: last student standing, or after the question limit the most lives (then merit) wins
+    clearTimeout(this.timer); this.phase = 'over';
+    const best = this.players.map((p, i) => ({ p, i })).filter(x => x.p.hp > 0).sort((a, b) => b.p.hp - a.p.hp || b.p.merit - a.p.merit)[0];
+    this.event({ k: 'win', seat: best ? best.i : -1 }); this.push();
   }
   reveal() { return { ms: this.q.ms[1], en: this.q.en?.[1] }; }
   event(e, now) { this.ev = { n: ++this.n, ...e }; if (now) this.push(); }
@@ -121,7 +142,7 @@ export class Game {
   online(pid) { return !!pid && !!this.byPid(pid)?.on; }
   view() { // everything a browser needs, nothing it shouldn't see (no tokens, no answer, no fuse)
     return {
-      t: 's', phase: this.phase, host: this.host, set: this.set, cur: this.cur, round: this.round, turnAt: this.turnAt, ev: this.ev,
+      t: 's', phase: this.phase, host: this.host, set: this.set, asked: this.asked, cur: this.cur, round: this.round, turnAt: this.turnAt, ev: this.ev,
       startIn: this.countEnd ? Math.max(0, this.countEnd - Date.now()) : 0,
       q: this.q && (this.phase === 'play' || this.phase === 'swat') ? { ms: this.q.ms[0], en: this.q.en?.[0] } : null,
       players: this.players.map(({ pid, name, av, hp, merit, on, ready }) => ({ pid, name, av, hp, merit, on, ready })),

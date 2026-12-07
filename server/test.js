@@ -52,6 +52,20 @@ g.message('d', { t: 'hello', name: 'Mei', av: 2, token: 'td' }); assert.equal(la
 g.message('a', { t: 'ready', on: true }); assert.equal(last().startIn, 0, '1 of 3 is not enough');
 g.message('d', { t: 'ready', on: true }); assert(last().startIn > 0, '2 of 3 starts');
 await wait(40); assert.equal(last().phase, 'play'); assert.equal(last().players.length, 3);
+// monitor-only class settings, validated
+const { normSet } = await import('./src/room.js');
+assert.deepEqual(normSet({ sub: 'nope', diff: 'x', qs: 7, base: 99, strict: 0, lives: 9 }), { sub: 'all', diff: 'all', qs: 0, base: 20, strict: false, lives: 5 });
+assert.deepEqual(normSet({ qs: 20, diff: 'hard' }, normSet({ sub: 'kimia' })), { sub: 'kimia', diff: 'hard', qs: 20, base: 12, strict: true, lives: 3 });
+const inb2 = {}, all2 = [];
+const g2 = new Game({ send: (id, m) => (inb2[id] ||= []).push(m), broadcast: m => all2.push(m), swatMs: 10, countMs: 20 });
+g2.message('h', { t: 'hello', name: 'Host', token: 't-h', cfg: { sub: 'kimia', base: 9 } });
+g2.message('x', { t: 'hello', name: 'Guest', token: 't-x' });
+assert.equal(all2.at(-1).set.sub, 'kimia', 'first student brings their settings');
+g2.message('x', { t: 'set', set: { sub: 'fizik' } }); assert.equal(all2.at(-1).set.sub, 'kimia', 'only the monitor can change settings');
+g2.message('h', { t: 'set', set: { sub: 'biologi', qs: 10, diff: 'easy' } }); assert.equal(all2.at(-1).set.sub, 'biologi'); assert.equal(all2.at(-1).set.qs, 10);
+g2.message('h', { t: 'set', set: { lives: 2 } }); g2.start(); assert.equal(g2.asked, 1); assert.equal(g2.players[0].hp, 2, 'lives come from the settings');
+for (let k = 0; k < 10 && g2.phase === "play"; k++) { const q = g2.q; g2.answer(g2.players[g2.cur].pid, q.ms[1]); }
+assert.equal(g2.phase, 'over', 'class ends after the question limit'); assert.equal(all2.at(-1).ev.k, 'win');
 console.log('room: all checks pass');
 
 const { cleanItems, cleanExplanations } = await import('./src/tutor.js');

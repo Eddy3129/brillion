@@ -17,7 +17,7 @@ function seeded(str) { // deterministic RNG so every player gets the same daily 
 // Seconds to answer come from each question's difficulty (Ilmu.DIFFICULTY: easy 10, medium 15, hard 20).
 // NEXT = seconds before the next question (Settings).
 const DIFF = Ilmu.DIFFICULTY, DIFFS = Object.keys(DIFF);
-const DEFAULT_SET = { next: 3, party: 12, strict: true };
+const DEFAULT_SET = { next: 3, party: 12, strict: true, pdiff: 'all', pqs: 0, plives: 3 }; // pdiff/pqs: Class Party difficulty and question limit (0 = until one is left)
 let NEXT = DEFAULT_SET.next;
 
 // ---------- Save: one versioned localStorage key ----------
@@ -595,7 +595,7 @@ function joinRoom(code, name, av) {
   const myTurn = () => n.st.phase === 'play' && n.st.players[n.st.cur]?.pid === n.me;
   function connect() {
     const ws = n.ws = new WebSocket(`${PARTY_URL}/parties/room/${code}`);
-    ws.onopen = () => { n.tries = 0; send({ t: 'hello', name, av, token: tabToken(), cfg: { sub: S.sub, base: S.set.party, strict: S.set.strict } }); };
+    ws.onopen = () => { n.tries = 0; send({ t: 'hello', name, av, token: tabToken(), cfg: { sub: S.sub, base: S.set.party, strict: S.set.strict, diff: S.set.pdiff, qs: S.set.pqs, lives: S.set.plives } }); };
     ws.onmessage = e => { if (net !== n) return; const m = JSON.parse(e.data);
       if (m.t === 'you') n.me = m.pid;
       else if (m.t === 'no') { leaveRoom(); partySetup(m.why === 'full' ? L('Kelas penuh (6 murid).', 'Class is full (6 students).') : L('Kelas sudah bermula. Minta kod baru.', 'That class already started. Ask for a new code.')); }
@@ -609,6 +609,7 @@ function joinRoom(code, name, av) {
     const s = n.st, key = s.players.map(p => p.pid + p.av + p.name).join();
     if (key !== sig) { sig = key; pl = s.players.map((p, k) => ({ ...p, cheer: pl[k]?.cheer || 0, img: avatarC(p.av) })); Classroom.start({ players: pl, teacher: teacherFrames(tsub()), cls: '5 AMANAH', cur: s.phase === 'lobby' ? -1 : s.cur, outLabel: L('KELUAR', 'OUT') }); Scene.custom = Classroom.draw; }
     s.players.forEach((p, k) => { if (!(n.pending === k)) pl[k].hp = p.hp; pl[k].merit = p.merit; });
+    Classroom.set({ lives: s.phase === 'lobby' ? 0 : s.set.lives }); // no hearts in the lobby
   }
   function onState(s) {
     const prev = n.st; n.st = s;
@@ -649,6 +650,29 @@ function joinRoom(code, name, av) {
       <button class="btn ${mine ? 'ghost' : ''}" id="rd" aria-pressed="${!!mine}" ${mine ? `title="${L('Tekan untuk batal', 'Tap to undo')}"` : ''}>${mine ? `✓ ${L('SUDAH BERI SALAM', 'GREETED')}` : L('SELAMAT PAGI, CIKGU!', 'GOOD MORNING, CIKGU!')}</button>`;
   }
   function bindGreet() { $('#rd').onclick = () => send({ t: 'ready', on: !n.st.players.find(p => p.pid === n.me)?.ready }); }
+  // One line everyone can read: subject, level, length, fuse.
+  const setLine = (t, sname) => `<b>${sname}</b> · ${t.diff === 'all' ? L('Campur', 'Mixed') : diffName(t.diff)} · ${t.qs ? `${t.qs} ${L('soalan', 'questions')}` : L('Sehingga tinggal seorang', 'Until one is left')} · ${L('Sumbu', 'Fuse')} ${t.base}–${t.base * 2} s · ${t.lives} ${L('nyawa', t.lives === 1 ? 'life' : 'lives')}${t.strict ? ' · ' + L('makin ketat', 'stricter') : ''}`;
+  // The monitor's settings sheet: every change goes to the room at once (and is remembered for next time).
+  function classSettings(t) {
+    const seg = (k, label, opts) => `<div class="pr"><small>${label}</small><div class="seg2" role="group" aria-label="${label}">${opts.map(([v, txt]) => `<button data-k="${k}" data-v="${v}" class="${String(t[k]) === String(v) ? 'on' : ''}" aria-pressed="${String(t[k]) === String(v)}">${txt}</button>`).join('')}</div></div>`;
+    $('#ov').insertAdjacentHTML('beforeend', `<div class="pset" role="dialog" aria-modal="true" aria-label="${L('Tetapan kelas', 'Class settings')}"><div class="pcard">
+      <div class="ps-h"><span>${L('TETAPAN KELAS', 'CLASS SETTINGS')}</span><button class="bk-x" id="psx">${L('Siap', 'Done')}</button></div><div class="pbody">
+      ${seg('sub', L('Subjek', 'Subject'), [['all', L('Semua', 'All')], ...BANK.subjects.map(b => [b.id, subName(b)])])}
+      ${seg('diff', L('Tahap', 'Level'), [['all', L('Campur', 'Mixed')], ...DIFFS.map(d => [d, diffName(d)])])}
+      ${seg('qs', L('Bilangan soalan', 'Questions'), [[10, '10'], [20, '20'], [30, '30'], [0, L('Tiada had', 'No limit')]])}
+      ${seg('lives', L('Nyawa', 'Lives'), [1, 2, 3, 4, 5].map(v => [v, '♥'.repeat(v)]))}
+      <div class="pr"><small>${L('Sumbu rahsia', 'Hidden fuse')}</small><label class="sld"><input type="range" min="8" max="20" step="1" value="${t.base}" id="pfuse" aria-label="${L('Sumbu', 'Fuse')}" style="--f:${(t.base - 8) / 12}"><output>${t.base}–${t.base * 2} s</output></label></div>
+      <div class="pr prow"><small>${L('Makin ketat setiap pusingan', 'Stricter each round')}</small><button class="tog ${t.strict ? 'on' : ''}" id="pstrict" role="switch" aria-checked="${t.strict}"><i></i><span>${t.strict ? L('Buka', 'On') : L('Tutup', 'Off')}</span></button></div>
+      </div></div></div>`);
+    const apply = patch => { // remember locally, tell the room
+      if ('sub' in patch) S.sub = patch.sub; if ('base' in patch) S.set.party = patch.base; if ('strict' in patch) S.set.strict = patch.strict;
+      if ('diff' in patch) S.set.pdiff = patch.diff; if ('qs' in patch) S.set.pqs = patch.qs; if ('lives' in patch) S.set.plives = patch.lives; save(); Sound.click(); send({ t: 'set', set: patch });
+    };
+    $('#ov').querySelectorAll('.pset [data-k]').forEach(b => b.onclick = () => apply({ [b.dataset.k]: ['qs', 'lives'].includes(b.dataset.k) ? +b.dataset.v : b.dataset.v }));
+    const r = $('#pfuse'); r.oninput = () => { r.style.setProperty('--f', (r.value - 8) / 12); r.nextElementSibling.textContent = `${r.value}–${r.value * 2} s`; }; r.onchange = () => apply({ base: +r.value });
+    $('#pstrict').onclick = () => apply({ strict: !t.strict });
+    $('#psx').onclick = () => { n.setOpen = false; render(); };
+  }
   function render() {
     redraw = render; top(); const s = n.st; if (!s) return;
     const sname = s.set.sub === 'all' ? L('Semua subjek', 'All subjects') : esc(subName(tsub())), host = s.host === n.me;
@@ -660,11 +684,12 @@ function joinRoom(code, name, av) {
         <div class="dock psetup" id="dock"><div class="sheetp">
           <div class="sp-head"><span id="who">${L('KEDATANGAN', 'ATTENDANCE')} · ${s.players.length}/6</span><button class="bk-x" id="menu">${L('Keluar', 'Leave')}</button></div>
           <ol class="register">${s.players.map(p => `<li class="${p.ready ? 'ok' : ''}"><span class="rn">${esc(p.name)}${p.pid === s.host ? ` <i>${L('ketua', 'monitor')}</i>` : ''}${p.pid === n.me ? ` <i>${L('anda', 'you')}</i>` : ''}</span><span class="rs">${p.ready ? '✓ ' + L('Hadir', 'Present') : '—'}</span></li>`).join('')}</ol>
-          ${host ? `<p class="sp-note">${L('Subjek', 'Subject')}: <b>${esc(S.sub === 'all' ? L('Semua', 'All') : subName(SUB[S.sub]))}</b> · ${L('Sumbu', 'Fuse')} ${S.set.party}–${S.set.party * 2} s${S.set.strict ? ' · ' + L('makin ketat', 'stricter each round') : ''}</p>` : ''}
+          <div class="sp-set"><p class="sp-note">${setLine(s.set, sname)}</p>${host ? `<button class="btn ghost small" id="pset">${pix(GEAR)} ${L('Tetapan kelas', 'Class settings')}</button>` : ''}</div>
           ${greet()}
         </div></div>`;
       $('#cp').onclick = e => copy(link, e.target);
       bindGreet();
+      if (host) { $('#pset').onclick = () => { n.setOpen = true; render(); }; if (n.setOpen) classSettings(s.set); } else n.setOpen = false;
     } else if (s.phase === 'over') {
       const w = s.players[s.ev?.seat] || s.players.find(p => p.hp > 0);
       $('#ov').innerHTML = `<div class="cboard winbox"><div class="cbh"><span>${L('KELAS TAMAT', 'CLASS DISMISSED')}</span></div>
@@ -676,7 +701,7 @@ function joinRoom(code, name, av) {
     } else {
       const holder = s.players[s.cur], mine = myTurn(), def = s.q && (s.q[S.lang] || s.q.ms);
       const keep = $('#in')?.value || '';
-      $('#ov').innerHTML = `<div class="cboard" id="board"><div class="cbh"><span>5 AMANAH · ${sname} · ${L('Pusingan', 'Round')} ${s.round + 1}</span><span>${L('Giliran', 'Turn')}: <b>${esc(holder.name)}</b></span></div><p class="chalk" id="cq">${esc(def || '')}</p></div>
+      $('#ov').innerHTML = `<div class="cboard" id="board"><div class="cbh"><span>5 AMANAH · ${sname} · ${s.set.qs ? `${L('Soalan', 'Question')} ${Math.min(s.asked, s.set.qs)}/${s.set.qs}` : `${L('Pusingan', 'Round')} ${s.round + 1}`}</span><span>${L('Giliran', 'Turn')}: <b>${esc(holder.name)}</b></span></div><p class="chalk" id="cq">${esc(def || '')}</p></div>
         <div class="dock" id="dock"><div class="row" style="justify-content:space-between"><span class="who" id="who">${mine ? L('GILIRAN ANDA — JAWAB!', 'YOUR TURN — ANSWER!') : `${esc(holder.name)} ${L('sedang menjawab…', 'is answering…')}`}</span><button class="btn ghost small" id="menu">${L('Keluar', 'Leave')}</button></div>
           ${mine && s.phase === 'play' ? `<form class="ans" id="f" style="margin-top:6px"><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${L('Taip istilah…', 'Type the term…')}" aria-label="${L('Jawapan', 'Answer')}"><button class="btn">${L('Hantar', 'Send')}</button></form>` : ''}
           <div class="fb" id="fb" aria-live="polite">${n.msg}</div></div>`;

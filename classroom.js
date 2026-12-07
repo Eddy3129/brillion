@@ -86,7 +86,7 @@ const Classroom = (() => {
     for (let i = 0; i < 40; i++) rect(hsh(i, 3) * W, by + 4 + hsh(i, 4) * (band - 6), 2, 1, '#8ab6cc'); // scuffs
     rect(0, floorY - 3, W, 3, '#5a6478');
     // wall zones either side of the board: windows, flags, Rukun Negara, timetable, clock, notice board
-    const ceil = Math.max(0, bt.t - 34), top = ceil > 8 ? ceil + 12 : Math.max(10, bt.t + 4), wh = Math.max(16, by - top - 10); // windows run from below the ceiling to the band
+    const ceil = Math.round(Math.max(0, bt.t - 34) * .4), top = ceil > 8 ? ceil + 12 : Math.max(10, bt.t + 4), wh = Math.max(16, by - top - 10); // windows run from below the ceiling to the band
     [[4, bt.l - 6], [bt.r + 6, W - 4]].forEach(([a, b], side) => {
       const zw = b - a; if (zw < 34) return;
       const ww = Math.min(zw - 26, 66), wx = side ? b - ww - 8 : a + 8;
@@ -191,8 +191,10 @@ const Classroom = (() => {
       // name, hearts, merit pips
       const ny = d.y - 34 * z, hs = Math.round(z);
       text(p.name.slice(0, 10), d.x, ny, active ? '#ffd23f' : out ? '#9fb0c3' : '#ffffff', Math.max(7, Math.round(7 * z)));
-      for (let h = 0; h < 3; h++) heart(d.x - 12 * hs + h * 9 * hs, ny + 3, h < p.hp ? '#ff4d5e' : '#59607a', hs);
-      for (let m = 0; m < 3; m++) rect(d.x - 7 * z + m * 5 * z, ny + 3 + 7 * hs, 4 * z, 2 * z, m < p.merit ? '#6ee7a0' : 'rgba(16,19,28,.4)');
+      if (st.lives) { // hearts and merit pips only once class has started
+        for (let h = 0; h < st.lives; h++) heart(d.x - (st.lives - 1) * 4.5 * hs - 3 * hs + h * 9 * hs, ny + 3, h < p.hp ? '#ff4d5e' : '#59607a', hs);
+        for (let m = 0; m < 3; m++) rect(d.x - 7 * z + m * 5 * z, ny + 3 + 7 * hs, 4 * z, 2 * z, m < p.merit ? '#6ee7a0' : 'rgba(16,19,28,.4)');
+      }
       if (out) text(st.outLabel, d.x, d.y + 10 * z, '#ff4d5e', Math.max(7, Math.round(7 * z)));
       if (active) {
         const ay = ny - 14 * z + Math.round(Math.sin(t * 6) * 2);
