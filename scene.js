@@ -233,6 +233,32 @@ const Scene = (() => {
   const dark = (c, k) => mix(mix(c, '#232a5c', k * .55), '#000000', k * .2);
   const fogc = (c, d) => mix(c, HZ, d);
   function dith(x, y, w, h, c, phase = 0) { cx.fillStyle = c; for (let j = 0; j < h; j++) for (let i = (j + phase) & 1; i < w; i += 2) cx.fillRect(Math.round(x + i), Math.round(y + j), 1, 1); }
+  // Shaded sphere, Kenney-style: outline, shadow crescent lower right, highlight upper left.
+  function ball(x, y, r, c, ol = OUT) {
+    r = Math.max(2, Math.round(r));
+    if (ol) disc(x, y, r + 1, ol);
+    disc(x, y, r, dark(c, .35)); disc(x - 1, y - 1, r - 1, c); disc(x - Math.round(r * .4), y - Math.round(r * .4), Math.max(1, Math.round(r * .28)), lite(c, .55));
+  }
+  // Shaded horizontal capsule (mitochondria, bacteria, chloroplasts): lit top rows, shaded bottom rows.
+  function pill(x, y, w, h, c, ol = OUT) {
+    const r = h / 2, inset = (j, R) => { const d = j + .5 - r; return Math.round(R - Math.sqrt(Math.max(0, R * R - d * d))); };
+    if (ol) for (let j = -1; j <= h; j++) { const i = inset(j, r + 1); rect(x - 1 + i, y + j, w + 2 - 2 * i, 1, ol); }
+    for (let j = 0; j < h; j++) { const i = inset(j, r); rect(x + i, y + j, w - 2 * i, 1, j < h * .34 ? lite(c, .4) : j >= h * .67 ? dark(c, .3) : c); }
+  }
+  const hs = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5; return v - Math.floor(v); }; // stable 0..1 per index
+  const wrapX = (v, m) => { const span = W + 2 * m; return ((v % span) + span) % span - m; }; // drift off one side, return on the other
+  function glow(x, y, r, c, a) { const g = cx.globalAlpha; cx.globalAlpha = g * a; disc(x, y, Math.round(r), c); cx.globalAlpha = g * a * .7; disc(x, y, Math.round(r * .65), c); cx.globalAlpha = g; }
+  function blob(x, y, r, s, c) { // wobbly cell outline: same seed + smaller r draws a matching inner fill
+    const R = Math.ceil(r * 1.15);
+    for (let dy = -R; dy <= R; dy++) { const rr = r * (1 + .08 * Math.sin(s * 3 + dy * .35) + .05 * Math.sin(s + dy * .9)); if (Math.abs(dy) > rr) continue;
+      const w = Math.sqrt(rr * rr - dy * dy); rect(x - w, y + dy, w * 2, 1, c); }
+  }
+  function flCell(x, y, r, s) { // fluorescent cell: halo, magenta membrane, dark cytoplasm, green actin, blue nucleus
+    glow(x, y, r + 5, '#ff4fd8', .1); blob(x, y, r + 1, s, '#ff6fe0'); blob(x, y, r, s, '#241042');
+    for (let k = 0; k < 9; k++) { const a = k * .7 + s; for (let q = .5; q < .9; q += .07) rect(x + Math.cos(a + q * .5) * r * q, y + Math.sin(a + q * .5) * r * q, 1, 1, '#4fe08a'); }
+    glow(x - 1, y, r * .45 + 2, '#4f8aff', .25); ball(x - 1, y, r * .38, '#3a6cff', '#141c5a');
+    rect(x - 2, y - 1, 1, 1, '#a8c4ff'); rect(x + 1, y + 1, 1, 1, '#a8c4ff');
+  }
   // A lit block: highlight on the left edge and top, shadow on the right edge (light from the upper left).
   function blk(x, y, w, h, c) { rect(x, y, w, h, c); rect(x, y, Math.max(1, w * .18), h, lite(c, .35)); rect(x + w - Math.max(1, w * .22), y, Math.max(1, w * .22), h, dark(c, .3)); rect(x, y, w, 1, lite(c, .55)); }
   const ridgeFill = (hy, sc, f, amp, off, col, a = .011, top) => { for (let x = 0; x < W; x++) { const y = hy - off - ridge(x + sc * f, a, a * 2.4, a * 5.6) * amp; rect(x, y, 1, hy - y, col); if (top) rect(x, y, 1, 1, top); } };
@@ -367,21 +393,36 @@ const Scene = (() => {
         } },
     ],
     biologi: [
-      { at: 0, ms: 'Dunia Sel', en: 'Cell World', top: '#a9dcd6', bot: '#f6d9e4', noSky: true,
-        far(hy, sc) { // drifting animal cells: membrane, cytoplasm, nucleus, mitochondria
-          for (let k = 0; k < 6; k++) { const x = ((k * 137 - sc * .05 + t * 4) % (W + 120) + W + 120) % (W + 120) - 60, y = 20 + (k * 41) % Math.max(30, hy - 70), r = 14 + (k * 7) % 12;
-            disc(x, y, r + 1, fogc('#e88aa8', .45)); disc(x, y, r, fogc('#f7c7d4', .4)); disc(x - 3, y - 2, Math.round(r * .38), fogc('#9b5fc0', .3)); disc(x - 4, y - 3, 2, fogc('#5a2f80', .3));
-            for (const [dx, dy] of [[r * .45, r * .3], [-r * .2, r * .5]]) { rect(x + dx - 3, y + dy - 1, 6, 3, fogc('#e07a3a', .35)); rect(x + dx - 2, y + dy, 4, 1, fogc('#ffb37a', .35)); } }
+      { at: 0, ms: 'Dunia Sel', en: 'Cell World', top: '#0e0824', bot: '#36184e', noSky: true,
+        // Fluorescence microscopy: dark field, magenta membranes, blue nuclei, green actin.
+        far(hy, sc) {
+          for (let k = 0; k < 5; k++) { const R = 24 + (k * 13) % 20, x = wrapX(k * 211 - sc * .03 + t * 2, R), y = 8 + (k * 53) % Math.max(20, hy - 50); // out-of-focus cells deep behind
+            glow(x, y, R, k % 2 ? '#6a2a8a' : '#2a3a8a', .3); glow(x + 3, y + 2, R * .38, '#4a5ac0', .3); }
+          for (let k = 0; k < 26; k++) { const x = wrapX(k * 37 - sc * .12, 2), y = ((k * 61 - t * (3 + k % 5)) % hy + hy) % hy; rect(x, y, 1, 1, k % 3 ? '#6fd8ff' : '#ff7ae0'); } // vesicles rising
+          for (let k = 0; k < 4; k++) { const r = 12 + (k * 5) % 8, x = wrapX(k * 170 + 60 - sc * .08 + t * 3, r + 8), y = 16 + (k * 37) % Math.max(20, hy - 90) + Math.sin(t * .6 + k) * 2; flCell(x, y, r, k + 1); }
+          const step = 20, s = sc * .25, i0 = Math.floor(s / step) - 1; // epithelium: two rows of cobblestone cells along the horizon
+          for (const row of [1, 0]) for (let i = i0; i * step - s < W + step; i++) { const h = hs(i * 7 + row * 31), x = Math.round(i * step - s + row * 10), y = hy - 10 - row * 9 - Math.round(h * 5), r = 11 + Math.round(h * 3);
+            blob(x, y, r + 1, i, row ? '#a8389c' : '#e05ac8'); blob(x, y, r, i, row ? '#2a1244' : '#3a1858'); dith(x - r + 3, y + r * .3, r * 2 - 6, 3, row ? '#22103a' : '#2e1248', i & 1);
+            ball(x - 2 + Math.round(h * 4), y - 2, 3 + Math.round(h * 2), row ? '#3a58c8' : '#4a78ff', '#14204a'); }
+          rect(-10, hy - 6, W + 20, 6, '#2a1244');
         },
-        mid(hy, sc) { // plant cells: wall, chloroplasts, big vacuole
-          eachX(300, sc * .38, 130, x => { for (let c = 0; c < 3; c++) { const cx0 = x + c * 40, y0 = hy - 46 + (c % 2) * 6;
-            rect(cx0, y0, 38, 40, '#4f9a3a'); rect(cx0 + 3, y0 + 3, 32, 34, '#c8eab0'); rect(cx0 + 8, y0 + 8, 20, 18, '#e8f6ff'); rect(cx0 + 8, y0 + 8, 20, 1, '#ffffff');
-            for (let k = 0; k < 6; k++) { const a = k * 1.05 + t * .4 + c; disc(cx0 + 19 + Math.cos(a) * 14, y0 + 20 + Math.sin(a) * 15, 2, '#2f8a3e'); }
-            disc(cx0 + 29, y0 + 30, 3, '#8a5ac0'); } });
+        mid(hy, sc) { // landmark: a giant glowing neuron, dendrites branching, axon down into the tissue
+          eachX(420, sc * .2, 120, x => { const cx0 = x + 60, cy0 = hy - 62, pulse = .5 + .5 * Math.sin(t * 2);
+            const fibre = (x0, y0, a, len, d) => { let px = x0, py = y0; for (let q = 0; q < len; q++) { a += Math.sin(q * .7 + d * 3) * .18; px += Math.cos(a); py += Math.sin(a); rect(px, py, d > 1 ? 2 : 1, d > 1 ? 2 : 1, '#ff7ae0'); }
+              if (d > 0) { fibre(px, py, a - .5, len * .6, d - 1); fibre(px, py, a + .45, len * .55, d - 1); } };
+            glow(cx0, cy0, 26, '#ff4fd8', .12 + pulse * .06);
+            for (let k = 0; k < 5; k++) fibre(cx0, cy0, -2.6 + k * .55, 14, 2);
+            for (let q = 0; q < 50; q++) { const ax = cx0 + Math.sin(q * .15) * 3, ay = cy0 + q; rect(ax, ay, 2, 1, '#ff7ae0'); if (q % 6 === 3) rect(ax - 1, ay, 4, 2, '#ffd0f4'); } // myelinated axon
+            const sig = (t * 30) % 60; rect(cx0 + Math.sin(sig * .15) * 3, cy0 + sig, 2, 2, '#ffffff'); // impulse travelling down
+            blob(cx0, cy0, 9, 3, '#ff7ae0'); blob(cx0, cy0, 8, 3, '#5a1a6a'); ball(cx0 - 1, cy0, 4, '#4a78ff', '#14204a'); });
         },
         props(ry, sc, p, x) {
-          if (p.k < .5) { for (const [dx, dy] of [[0, 0], [9, -4], [4, -9]]) { disc(x + 6 + dx, ry - 6 + dy, 5, '#c0283a'); disc(x + 6 + dx, ry - 6 + dy, 2, '#8a1a28'); rect(x + 3 + dx, ry - 9 + dy, 3, 1, '#ff6b7a'); } } // red blood cells
-          else { const w = Math.sin(t * 3 + p.k * 9); for (let k = 0; k < 12; k++) rect(x + 4 + k, ry - 10 + Math.round(Math.sin(k * .6 + t * 4) * 1.5), 1, 4, k % 2 ? '#6fbf73' : '#4f9a52'); rect(x + 16, ry - 9 + w, 5, 1, '#4f9a52'); } // bacterium with flagellum
+          if (p.k < .33) { const vx = x + 9, vy = ry - 10; for (let k = 0; k < 8; k++) { const a = k * .785 + t * .8, c = Math.cos(a), s = Math.sin(a); rect(vx + c * 6, vy + s * 6, 1, 1, '#b8ff8a'); rect(vx + c * 8 - .5, vy + s * 8 - .5, 2, 2, '#e8ffb0'); } // virus: spiked capsid
+            glow(vx, vy, 9, '#7aff8a', .15); ball(vx, vy, 5, '#4fd86a', '#123a1e'); }
+          else if (p.k < .6) { for (let j = 0; j < 30; j++) { const ph = j * .42 + t * 2, a = Math.sin(ph) * 5, front = Math.cos(ph) > 0, y = ry - 2 - j; // DNA double helix, twisting
+              if (j % 3 === 0) rect(x + 9 - Math.abs(a), y, Math.abs(a) * 2, 1, ['#ffd23f', '#4fe08a', '#ff7ae0', '#6fd8ff'][(j / 3) % 4]);
+              rect(x + 9 + (front ? a : -a), y, 2, 1, '#6fd8ff'); rect(x + 9 + (front ? -a : a), y, 2, 1, '#ff7ae0'); } }
+          else if (p.k < .8) { pill(x + 1, ry - 9, 17, 7, '#ff8a3a', '#5a2208'); for (let i = 3; i < 15; i += 3) rect(x + 1 + i, ry - 7 + (i % 2), 1, 3, '#ffd08a'); } // mitochondrion with cristae
         } },
       { at: 2000, ms: 'Hutan Hujan Tropika', en: 'Tropical Rainforest', top: '#78c0d6', bot: '#dff2c8',
         far(hy, sc) {
