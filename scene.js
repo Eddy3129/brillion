@@ -889,35 +889,102 @@ const Scene = (() => {
         } },
     ],
     sains: [
-      { at: 0, ms: 'Ladang & Tanaman', en: 'Farm & Crops', top: '#86c8ec', bot: '#f6eab6',
-        far(hy, sc) { for (let k = 0; k < 4; k++) for (let x = 0; x < W; x++) { const y = hy - 40 + k * 9 + Math.sin((x + sc * (.08 + k * .04)) * .02 + k) * 3; rect(x, y, 1, 9, fogc(k % 2 ? '#8ac04a' : '#a6d45a', .4 - k * .08)); if (x % 6 === 0) rect(x, y, 1, 2, fogc('#c6e88a', .3)); } }, // padi terraces
-        mid(hy, sc) { eachX(300, sc * .38, 110, x => { // greenhouse
-          rect(x, hy - 34, 90, 34, 'rgba(200,240,255,.45)'); for (let k = 0; k <= 90; k += 15) rect(x + k, hy - 34, 2, 34, '#e8f4ff'); for (let k = 0; k < 16; k++) rect(x + k * 2.8, hy - 34 - k, 90 - k * 5.6, 1, 'rgba(220,245,255,.5)');
-          for (let k = 0; k < 6; k++) { rect(x + 8 + k * 14, hy - 10, 2, 8, '#3f7a2e'); disc(x + 9 + k * 14, hy - 12, 3, '#5aa040'); } }); },
-        props(ry, sc, p, x) { if (p.k < .4) { rect(x + 9, ry - 26, 2, 26, '#8a6a45'); rect(x + 2, ry - 20, 16, 2, '#8a6a45'); disc(x + 10, ry - 28, 3, '#e9c46a'); rect(x + 6, ry - 32, 8, 2, '#c97a3a'); rect(x + 6, ry - 18, 8, 6, '#e63946'); } // scarecrow
-          else for (let k = 0; k < 4; k++) { rect(x + 3 + k * 5, ry - 10, 1, 10, '#5aa040'); disc(x + 3 + k * 5, ry - 11, 2, k % 2 ? '#e9c46a' : '#ffd23f'); } } }, // padi stalks
-      { at: 2500, ms: 'Kesihatan', en: 'Health', top: '#9ad4ee', bot: '#f2f8fb',
-        far(hy, sc) { eachX(0, sc * .12, 240, x => { for (let bx = 0; bx < 220; bx += 30) { const h = 30 + (bx * 7) % 40; rect(x + bx, hy - h, 26, h, fogc('#b8c8d8', .3)); for (let wy = hy - h + 4; wy < hy - 2; wy += 6) rect(x + bx + 4, wy, 18, 2, fogc('#e8f4ff', .3)); } }); },
-        mid(hy, sc) { eachX(300, sc * .38, 140, x => { // clinic with green cross, ambulance
-          blk(x, hy - 50, 90, 50, '#f4f6f8'); for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) rect(x + 8 + c * 16, hy - 44 + r * 14, 10, 8, '#7ac8ff');
-          rect(x + 36, hy - 66, 18, 16, '#f4f6f8'); rect(x + 43, hy - 64, 4, 12, '#2a9d5a'); rect(x + 39, hy - 60, 12, 4, '#2a9d5a');
-          const ax = x + 100; blk(ax, hy - 18, 34, 14, '#f4f6f8'); rect(ax + 24, hy - 16, 9, 6, '#7ac8ff'); rect(ax + 8, hy - 15, 8, 2, '#e63946'); rect(ax + 11, hy - 18, 2, 8, '#e63946'); disc(ax + 7, hy - 3, 3, '#1b1b22'); disc(ax + 27, hy - 3, 3, '#1b1b22'); if ((t * 3) % 2 < 1) rect(ax + 14, hy - 21, 5, 3, '#3a86ff'); }); },
-        props(ry, sc, p, x) { if (p.k < .5) { blk(x + 4, ry - 16, 12, 16, '#e8ecf1'); rect(x + 4, ry - 16, 12, 4, '#2a9d5a'); rect(x + 9, ry - 11, 2, 6, '#e63946'); rect(x + 7, ry - 9, 6, 2, '#e63946'); } // first-aid kit
-          else { const h = Math.sin(t * 6 + p.k * 4); rect(x + 2, ry - 8, 18, 1, '#2b2d42'); for (let k = 0; k < 18; k++) { const y = k === 8 ? -6 * h : k === 9 ? 5 * h : 0; rect(x + 2 + k, ry - 12 + y, 1, 1, '#8be08e'); } } } }, // heartbeat monitor line
-      { at: 5000, ms: 'Teknologi Hijau', en: 'Green Technology', top: '#78c0e8', bot: '#e6f6d0',
-        far(hy, sc) { SUBJ.fizik(hy, sc); },
-        mid(hy, sc) { eachX(300, sc * .38, 150, x => { // solar farm
-          for (let k = 0; k < 5; k++) { const px = x + k * 26; rect(px + 10, hy - 14, 2, 14, '#59607a'); for (let r = 0; r < 8; r++) rect(px + r * .6, hy - 24 + r, 22, 1, r % 2 ? '#1d3a8a' : '#2a5ab8'); rect(px, hy - 24, 22, 1, '#a8c8ff'); }
-          blk(x + 136, hy - 22, 10, 22, '#2a9d5a'); rect(x + 138, hy - 18, 6, 4, (t * 2) % 2 < 1 ? '#8be08e' : '#2f6e3a'); }); }, // EV charger
-        props(ry, sc, p, x) { if (p.k < .5) { for (let k = 0; k < 3; k++) blk(x + 2 + k * 7, ry - 10, 6, 10, ['#3a86ff', '#ffd23f', '#e63946'][k]); rect(x + 2, ry - 12, 20, 2, '#2a9d5a'); } // recycling bins
-          else { rect(x + 9, ry - 16, 2, 16, '#5c4033'); disc(x + 10, ry - 20, 6, '#3fae62'); disc(x + 8, ry - 22, 2, '#6fcf72'); } } },
-      { at: 8000, ms: 'Angkasa Lepas', en: 'Outer Space', top: '#05061a', bot: '#26306e', night: true, noSky: true,
-        far(hy, sc) { disc(W * .25, hy * .3, 12, '#e9c46a'); rect(W * .25 - 20, hy * .3 - 1, 40, 2, '#f4e3b2'); disc(W * .6, hy * .22, 18, '#d8dde6'); for (const [dx, dy, r] of [[-6, -4, 3], [5, 3, 4], [-2, 7, 2]]) disc(W * .6 + dx, hy * .22 + dy, r, '#aab2c0'); },
-        mid(hy, sc) { eachX(300, sc * .38, 120, x => { // rocket on the pad, ISS overhead
-          const RH = Math.min(90, hy * .55); // scale to the sky so the rocket never leaves the screen
-          for (let y = hy - RH - 10; y < hy; y += 6) rect(x, y, 12, 1, '#59607a'); rect(x, hy - RH - 10, 1, RH + 10, '#7c86a6'); blk(x + 20, hy - RH, 14, RH, '#e9edf3'); tri(x + 27, hy - RH, 14, 14, '#e63946'); rect(x + 16, hy - 20, 22, 6, '#e63946');
-          const ix = x + 70 + Math.sin(t * .3) * 20, iy = Math.max(14, hy * .2); rect(ix, iy, 30, 3, '#c9d1dc'); rect(ix - 8, iy - 4, 6, 11, '#2a5ab8'); rect(ix + 32, iy - 4, 6, 11, '#2a5ab8'); rect(ix + 12, iy - 3, 6, 9, '#e8ecf1'); }); },
-        props(ry, sc, p, x) { rect(x + 2, ry - 14, 16, 14, '#cfd6e0'); rect(x + 2, ry - 14, 16, 2, '#ffffff'); if ((t * 2 + p.k * 3) % 2 < 1) rect(x + 9, ry - 17, 2, 2, '#ff4d5e'); } },
+      { at: 0, ms: 'Ladang & Tanaman', en: 'Farm & Crops', road: { base: '#7a5a3a', tex: 'dirt', a: '#9a7a52', b: '#5a4028', c: '#6a4c30', k1: '#6ab84a', k2: '#4a9a3a' }, top: '#8ad0f0', bot: '#fff0c0',
+        // Morning over the sawah: flooded padi plots mirroring the sky, misty hills, a kampung house, a kerbau, egrets.
+        far(hy, sc) {
+          for (const [f, off, col, fog] of [[.03, 30, '#6a9ab0', .5], [.07, 18, '#5a9a6a', .3]]) for (let x = 0; x < W; x += 2) { const wx = x + sc * f, y = hy - off - Math.abs(Math.sin(wx * .012)) * 16 - Math.sin(wx * .037) * 4; rect(x, y, 2, hy - y, fogc(col, fog)); }
+          const fy = hy - 16; rect(-10, fy, W + 20, 16, '#a8dcec'); for (let r = 0; r < 4; r++) { const y0 = fy + r * 4, sp2 = 7 + r, o = ((sc * (.1 + r * .06)) % sp2 + sp2) % sp2; dith(-10, y0 + 3, W + 20, 1, '#88c4d8', r & 1); // flooded padi: sky-coloured water, seedling tufts
+            for (let x = -o; x < W; x += sp2) { const c = r < 2 ? '#8ad06a' : '#5aa848'; rect(x, y0 + 1, 1, 2, c); rect(x - 1, y0 + 2, 1, 1, c); rect(x + 1, y0 + 1, 1, 1, lite(c, .3)); } }
+          for (let x = 0; x < W; x += 2) { const wx = x + sc * .3; if (Math.sin(wx * .03) > .97) rect(x, fy, 2, 16, '#7a6a48'); } // bunds between plots
+          for (let k = 0; k < 3; k++) { const ex = wrapX(k * 130 - sc * .1 + Math.sin(t * .3 + k) * 6, 10), ey = fy + 2 + k * 3; rect(ex, ey - 4, 3, 3, '#f8f8f4'); rect(ex + 2, ey - 6, 1, 3, '#f8f8f4'); rect(ex + 3, ey - 6, 2, 1, '#ffcc29'); rect(ex + 1, ey - 1, 1, 2, '#2a2a2a'); } // egrets
+        },
+        mid(hy, sc) {
+          eachX(300, sc * .38, 150, x => { const b = hy - 1, S = Math.min(1, (hy - 14) / 80);
+            const hx = x + 10, hh = Math.round(20 * S), fl = b - Math.round(10 * S); for (let k = 0; k < 6; k++) rect(hx + 2 + k * 9, fl, 2, b - fl, '#4a2c16'); // rumah kampung
+            rect(hx, fl - hh, 50, hh, '#c89a5a'); for (let k = 0; k < 50; k += 3) rect(hx + k, fl - hh, 1, hh, '#a87a44'); rect(hx + 8, fl - hh + 5, 8, 8, '#3a2414'); rect(hx + 30, fl - hh + 5, 8, 8, '#3a2414'); rect(hx + 8, fl - hh + 5, 8, 1, '#ffcc6a');
+            for (let k = 0; k < 16; k++) rect(hx - 6 + k * 1.6, fl - hh - k, 62 - k * 3.2, 1, k % 3 ? '#8a3a22' : '#6a2a16'); rect(hx + 22, fl - 1, 10, 2, '#6a4426'); for (let k = 0; k < 4; k++) rect(hx + 24, fl + k * 3, 6, 1, '#6a4426'); // roof + tangga
+            const kx = x + 96, ky = b - 4, step = Math.sin(t * 1.2) * 1.2; // kerbau with an egret riding
+            for (const [lx, o] of [[2, 0], [5, 1], [14, 1.5], [17, .5]]) rect(kx + lx + Math.sin(t * 1.2 + o) * 1, ky - 6, 2, 6, '#3a3a42');
+            pill(kx, ky - 14, 22, 9, '#4a4a56', '#14141a'); ball(kx + 22, ky - 12, 4, '#4a4a56', '#14141a'); line(kx + 20, ky - 16, kx + 16, ky - 20, '#d8d0c0', 2); line(kx + 25, ky - 16, kx + 29, ky - 20, '#d8d0c0', 2); rect(kx + 24, ky - 13, 1, 1, '#1b1b22');
+            rect(kx + 6, ky - 19 + Math.round(step), 3, 3, '#f8f8f4'); rect(kx + 8, ky - 21 + Math.round(step), 1, 2, '#f8f8f4'); rect(kx + 9, ky - 21 + Math.round(step), 2, 1, '#ffcc29');
+          });
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .35) { for (let k = 0; k < 6; k++) { const sw = Math.sin(t * 2 + k + p.k * 9) * 1.5, bx = x + 3 + k * 3; line(bx, ry, bx + sw, ry - 14 - (k % 2) * 3, '#5aa848'); for (let g = 0; g < 4; g++) rect(bx + sw + (g % 2 ? 1 : -1), ry - 13 - (k % 2) * 3 + g * 2, 1, 1, '#e8c040'); } } // ripening padi
+          else if (p.k < .55) { rect(x + 10, ry - 24, 2, 24, '#6a4426'); rect(x + 3, ry - 18, 16, 2, '#6a4426'); rect(x + 6, ry - 18, 10, 9, '#3a6ac8'); ball(x + 11, ry - 21, 3, '#e8c890', '#5a4a28'); for (let k = 0; k < 9; k++) rect(x + 6 + k, ry - 25 + Math.abs(k - 4) * .6, 1, 1, '#e8c040'); const fl = Math.sin(t * 3 + p.k * 5) > 0; rect(x + 2, ry - 18 + (fl ? 1 : 0), 2, 4, '#e8c040'); rect(x + 18, ry - 18 + (fl ? 0 : 1), 2, 4, '#e8c040'); } // scarecrow with a terendak hat
+          else if (p.k < .8) { rect(x + 9, ry - 20, 3, 20, '#8aa848'); for (const [dx, dy, s] of [[-8, -22, -1], [8, -22, 1], [-6, -14, -1], [7, -15, 1]]) { for (let k = 0; k < 9; k++) rect(x + 10 + s * k * .9, ry + dy + k * .4 * (dx > 0 ? 1 : 1) + (k > 6 ? k - 6 : 0), 1, 3, k % 3 ? '#5ab84a' : '#3a9a3a'); } for (let k = 0; k < 3; k++) rect(x + 12, ry - 13 + k * 2, 3, 2, '#e8d040'); } // banana tree with a bunch
+          else { pill(x + 4, ry - 8, 10, 8, '#3a8ae8', '#0a2a5a'); line(x + 13, ry - 6, x + 19, ry - 10, '#3a8ae8', 2); rect(x + 7, ry - 11, 4, 3, '#3a8ae8'); } // watering can
+        } },
+      { at: 2500, ms: 'Kesihatan', en: 'Health', road: { base: '#c8503a', tex: 'asphalt', a: '#d8604a', edge: '#ffffff', dash: '#ffffff', k1: '#ffffff', k2: '#2aa84a' }, top: '#8ad8e8', bot: '#f2fbf8',
+        // Clean and bright: a klinik with a green cross, an ambulance racing by with lights flashing, a jogger on the track.
+        far(hy, sc) {
+          eachX(0, sc * .08, 260, x => { for (let k = 0; k < 9; k++) { const h = 20 + Math.round(hs(k + 3) * 36), bx = x + k * 28; rect(bx, hy - h, 24, h, fogc(k % 2 ? '#b8d8e8' : '#a8c8e0', .35)); for (let wy = hy - h + 4; wy < hy - 4; wy += 5) for (let wx = bx + 3; wx < bx + 21; wx += 5) rect(wx, wy, 3, 2, fogc('#e8f6ff', .3)); } });
+          for (let x = 0; x < W; x += 6) { const wx = x + sc * .2; ball(x, hy - 4 - Math.abs(Math.sin(wx * .1)) * 3, 4, '#6ac86a', '#2a6a2a'); } // hedge
+        },
+        mid(hy, sc) {
+          eachX(300, sc * .38, 160, x => { const b = hy - 1, S = Math.min(1, (hy - 14) / 80), ch = Math.round(46 * S);
+            blk(x, b - ch, 90, ch, '#f4f8fa'); rect(x, b - ch, 90, 3, '#2aa84a'); for (let r = 0; r < 2; r++) for (let k = 0; k < 6; k++) rect(x + 6 + k * 14, b - ch + 8 + r * Math.round(14 * S), 8, Math.round(8 * S), '#8ac8e8'); // klinik
+            rect(x + 36, b - 14, 18, 14, '#6ab8d8'); rect(x + 44, b - 14, 1, 14, '#f4f8fa'); const cy0 = b - ch - 9; rect(x + 41, cy0 - 6, 8, 20, '#2aa84a'); rect(x + 35, cy0, 20, 8, '#2aa84a'); rect(x + 41, cy0 - 6, 8, 1, '#6ae87a'); glow(x + 45, cy0 + 4, 12, '#2aff6a', .15); // green cross
+            const ax = x + 104 + Math.sin(t * .5) * 10, ay = b - 15, on = Math.sin(t * 14) > 0; // ambulance
+            rect(ax, ay, 40, 12, '#f8f8f4'); rect(ax + 30, ay + 2, 10, 10, '#f8f8f4'); rect(ax + 31, ay + 3, 7, 4, '#8ac8e8'); rect(ax, ay + 7, 40, 2, '#e83a3a'); rect(ax + 12, ay + 2, 2, 6, '#e83a3a'); rect(ax + 10, ay + 4, 6, 2, '#e83a3a');
+            rect(ax + 8, ay - 2, 4, 2, on ? '#ff3a3a' : '#7a1a1a'); rect(ax + 14, ay - 2, 4, 2, on ? '#3a6aff' : '#1a2a6a'); glow(ax + (on ? 10 : 16), ay - 1, 6, on ? '#ff3a3a' : '#3a6aff', .35);
+            for (const wx of [8, 32]) ball(ax + wx, ay + 12, 3, '#2a2a32', '#0a0a10');
+          });
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .3) { const ph = t * 8 + p.k * 9, b = Math.abs(Math.sin(ph)) * 2; disc(x + 10, ry - 20 - b, 3, '#c8906a'); rect(x + 8, ry - 17 - b, 5, 7, '#ff5a3a'); line(x + 10, ry - 10 - b, x + 10 + Math.sin(ph) * 4, ry, '#2a2a5a', 2); line(x + 10, ry - 10 - b, x + 10 - Math.sin(ph) * 4, ry, '#2a2a5a', 2); line(x + 9, ry - 16 - b, x + 9 - Math.sin(ph) * 4, ry - 11 - b, '#c8906a'); } // jogger
+          else if (p.k < .55) { pill(x + 2, ry - 7, 18, 7, '#c88a4a', '#4a2a10'); for (const [dx, c] of [[5, '#e83a3a'], [9, '#ffd23f'], [13, '#6ac84a'], [16, '#ff8a2a']]) ball(x + dx, ry - 9, 2, c, '#2a1a08'); } // fruit basket
+          else if (p.k < .78) { blk(x + 3, ry - 11, 15, 11, '#f4f4f0'); rect(x + 9, ry - 9, 3, 7, '#e83a3a'); rect(x + 7, ry - 7, 7, 3, '#e83a3a'); rect(x + 8, ry - 13, 5, 2, '#5a5a62'); } // first-aid kit
+          else { pill(x + 6, ry - 14, 6, 14, '#6ad8ff', '#0a3a5a'); rect(x + 7, ry - 16, 4, 2, '#2a8ae8'); rect(x + 7, ry - 8, 4, 3, '#ffffff'); } // water bottle
+        } },
+      { at: 5000, ms: 'Teknologi Hijau', en: 'Green Technology', road: { base: '#3a7a4a', tex: 'asphalt', a: '#4a8a5a', edge: '#ffffff', dash: '#ffffff', k1: '#ffffff', k2: '#2a6a3a' }, top: '#5ab8f0', bot: '#e6f8d8',
+        // Fresh and bright: wind turbines turning on the ridge, a solar farm glinting, a biogas dome; EV charging, recycling.
+        far(hy, sc) {
+          ridgeFill(hy, sc, .05, 12, 14, fogc('#7ab86a', .35), .01, fogc('#a8d88a', .3));
+          eachX(0, sc * .07, 240, x => { for (const [tx, h] of [[30, 64], [100, 52], [170, 72]]) { const H = Math.min(h, hy - 20), by = hy - 14, top = by - H, a = t * 1.5 + tx; // wind turbines
+            for (let j = 0; j < H; j++) rect(x + tx - 1 + j / H * .5, top + j, 2 + j / H, 1, j % 2 ? '#f4f8fa' : '#e0e8ee');
+            for (let k = 0; k < 3; k++) { const ang = a + k * 2.094; line(x + tx, top, x + tx + Math.cos(ang) * H * .38, top + Math.sin(ang) * H * .38, '#ffffff', 2); } ball(x + tx, top, 2, '#e8eef4', '#5a6a7a'); } });
+        },
+        mid(hy, sc) {
+          eachX(300, sc * .38, 170, x => { const b = hy - 1;
+            for (let r = 0; r < 2; r++) for (let k = 0; k < 6; k++) { const px = x + k * 15 + r * 6, py = b - 10 - r * 10; // solar panels
+              for (let j = 0; j < 7; j++) rect(px + j * .6, py + j, 13, 1, j % 3 === 0 ? '#5a8ae8' : '#2a4aa8'); rect(px + 6, py + 7, 1, 10 - r * 2 + 3, '#8a8a92');
+              if (((t * 1.5 + k * .3 + r * .5) % 3) < .15) glow(px + 6, py + 3, 5, '#ffffff', .6); }
+            const dx = x + 130, dr = Math.min(22, hy * .2); for (let dy = 0; dy < dr; dy++) { const w = Math.sqrt(dr * dr - dy * dy); rect(dx - w, b - dy, w, 1, '#e8e8d8'); rect(dx, b - dy, w, 1, '#b8b8a8'); } rect(dx - 1, b - dr - 6, 2, 6, '#8a8a92'); const fl = Math.sin(t * 9) > 0; rect(dx - 1, b - dr - 8 - (fl ? 1 : 0), 2, 2, '#4a8aff'); // biogas dome + flare
+            for (let k = 0; k < 4; k++) rect(dx - 18 + k * 9, b - 5, 6, 5, '#7a5a3a');
+          });
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .35) { for (const [dx, c] of [[1, '#2a6ae8'], [8, '#8a5a2a'], [15, '#ff8a2a']]) { blk(x + dx, ry - 11, 6, 11, c); rect(x + dx - 1, ry - 12, 8, 2, dark(c, .3)); rect(x + dx + 2, ry - 7, 2, 2, '#ffffff'); } } // recycling: paper / glass / plastic
+          else if (p.k < .6) { blk(x + 4, ry - 20, 8, 20, '#e8f0f4'); rect(x + 5, ry - 18, 6, 5, '#2a3a4a'); const lv = (t * .4 + p.k) % 1; rect(x + 6, ry - 15, Math.round(4 * lv), 1, '#4aff8a'); line(x + 12, ry - 12, x + 16, ry - 8, '#2a2a32', 2); line(x + 16, ry - 8, x + 18, ry - 1, '#2a2a32', 2); glow(x + 8, ry - 16, 5, '#4aff8a', .2); } // EV charger
+          else if (p.k < .8) { rect(x + 9, ry - 6, 2, 6, '#6a4426'); ball(x + 10, ry - 10, 5, '#5ac84a', '#1a4a1a'); rect(x + 4, ry - 2, 12, 2, '#7a5a3a'); } // sapling
+          else { ball(x + 5, ry - 4, 4, '#2a2a32', '#0a0a10'); ball(x + 16, ry - 4, 4, '#2a2a32', '#0a0a10'); line(x + 5, ry - 4, x + 10, ry - 10, '#3aa84a', 2); line(x + 10, ry - 10, x + 16, ry - 4, '#3aa84a', 2); line(x + 10, ry - 10, x + 14, ry - 10, '#3aa84a', 2); rect(x + 8, ry - 12, 4, 1, '#2a2a32'); } // bicycle
+        } },
+      { at: 8000, ms: 'Angkasa Lepas', en: 'Outer Space', road: { base: '#8a8a90', tex: 'dirt', a: '#a8a8ae', b: '#6a6a72', c: '#7a7a82', k1: '#a8a8ae', k2: '#5a5a62' }, top: '#02030c', bot: '#14183a', night: true, noSky: true,
+        // On the Moon: Earth rising, craters, a lander, a rover kicking up dust, an astronaut planting the Jalur Gemilang.
+        far(hy, sc) {
+          const ex = wrapX(W * .7 - sc * .005, 30), ey = Math.max(26, hy * .3), er = Math.min(24, hy * .2); glow(ex, ey, er + 8, '#6ab8ff', .12); // Earthrise
+          disc(ex, ey, er, '#2a6ad0'); for (const [dx, dy, r] of [[-6, -4, 6], [4, 3, 7], [-2, 8, 4]]) disc(ex + dx, ey + dy, Math.round(r * er / 24), '#4aa84a'); for (let k = 0; k < 5; k++) rect(ex - er * .7 + k * 7, ey - er * .5 + (k % 3) * 7, 6, 2, '#f4f8fa');
+          for (let dy = -er; dy <= er; dy++) { const w = Math.sqrt(er * er - dy * dy); rect(ex + w * .25, ey + dy, w * .75, 1, 'rgba(2,3,12,.55)'); } // night side
+          const ix = wrapX(t * 20, 20); rect(ix, 18, 9, 1, '#c8c8d0'); rect(ix + 3, 16, 3, 5, '#5a6aa8'); // ISS
+          for (let x = 0; x < W; x += 2) { const wx = x + sc * .06, y = hy - 14 - Math.abs(Math.sin(wx * .02)) * 12 - Math.sin(wx * .051) * 3; rect(x, y, 2, hy - y, '#5a5a66'); rect(x, y, 2, 1, '#8a8a96'); } // far lunar hills
+          for (let k = 0; k < 6; k++) { const cxp = wrapX(k * 77 - sc * .12, 14), cyp = hy - 5 - (k % 2) * 3, r = 5 + (k * 3) % 6; rect(cxp - r, cyp, r * 2, 2, '#4a4a54'); rect(cxp - r + 1, cyp - 1, r * 2 - 2, 1, '#9a9aa4'); } // craters
+        },
+        mid(hy, sc) {
+          eachX(300, sc * .38, 160, x => { const b = hy - 1;
+            const lx = x + 30; for (const s of [-1, 1]) { line(lx + s * 8, b - 12, lx + s * 14, b, '#c8c8d0'); rect(lx + s * 14 - 2, b - 1, 4, 1, '#c8c8d0'); } // lunar lander
+            rect(lx - 10, b - 16, 20, 6, '#d8b040'); for (let k = 0; k < 20; k += 3) rect(lx - 10 + k, b - 16, 1, 6, '#a88020'); blk(lx - 7, b - 28, 14, 12, '#c8c8d0'); rect(lx - 3, b - 25, 5, 4, '#2a2a3a'); rect(lx + 4, b - 32, 1, 4, '#c8c8d0'); rect(lx + 2, b - 33, 5, 1, '#c8c8d0');
+            const rx = x + 90 + ((t * 8) % 50); for (const wx of [0, 8, 16]) ball(rx + wx, b - 3, 2, '#4a4a54', '#14141a'); rect(rx - 2, b - 9, 22, 4, '#e8e8f0'); rect(rx + 4, b - 13, 1, 4, '#8a8a92'); disc(rx + 4, b - 14, 2, '#c8c8d0'); // rover
+            for (let k = 0; k < 4; k++) { const age = (t * 2 + k / 4) % 1, g = cx.globalAlpha; cx.globalAlpha = g * (1 - age) * .5; disc(rx - 3 - age * 10, b - 2 - age * 4, 1 + age * 2, '#a8a8ae'); cx.globalAlpha = g; } // dust
+          });
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .35) { const hop = Math.abs(Math.sin(t * 1.6 + p.k * 9)) * 6; ball(x + 9, ry - 16 - hop, 4, '#f4f4f8', '#4a4a54'); rect(x + 8, ry - 17 - hop, 4, 2, '#d8a040'); rect(x + 5, ry - 12 - hop, 8, 8, '#f4f4f8'); rect(x + 4, ry - 11 - hop, 2, 5, '#c8c8d0'); rect(x + 6, ry - 4 - hop, 2, 4, '#e8e8f0'); rect(x + 10, ry - 4 - hop, 2, 4, '#e8e8f0'); // astronaut
+            rect(x + 15, ry - 22, 1, 22, '#c8c8d0'); for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) rect(x + 16 + i, ry - 22 + j, 1, 1, i < 4 && j < 3 ? '#1d3a8a' : j % 2 ? '#f4f4f0' : '#d62828'); rect(x + 17, ry - 21, 1, 1, '#ffd23f'); } // Jalur Gemilang
+          else if (p.k < .65) { for (const [dx, r] of [[4, 4], [11, 3], [16, 2]]) ball(x + dx, ry - r, r, '#8a8a96', '#2a2a34'); } // moon rocks
+          else if (p.k < .85) { rect(x + 9, ry - 8, 2, 8, '#8a8a92'); for (let k = 0; k < 6; k++) rect(x + 4 + k * .5, ry - 18 + k, 12 - k, 1, k ? '#c8c8d0' : '#f4f4f8'); rect(x + 10, ry - 16, 1, 4, '#8a8a92'); if ((t * 2) % 1 < .5) rect(x + 10, ry - 17, 1, 1, '#ff4a5a'); } // dish
+          else { rect(x + 3, ry - 1, 14, 1, '#6a6a72'); for (let k = 0; k < 3; k++) rect(x + 4 + k * 5, ry - 2, 3, 1, '#4a4a54'); } // bootprints
+        } },
     ],
   };
 
