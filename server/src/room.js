@@ -1,8 +1,8 @@
 // Parti Kelas online: one Room per 4-letter code. The room is the only referee:
 // it holds the hidden fuse, picks definitions, checks answers. Browsers only render.
 // Pure JS (no Cloudflare APIs) so test.js can drive it in Node.
-import BANK from '../../data.js';
-import KKMatch from '../../match.js';
+import BANK from '../../data/data.js';
+import KKMatch from '../../js/match.js';
 
 const MAX = 6, COUNT_MS = 3000;
 // Every turn gets at least TURN_MIN s (the hidden fuse is pushed out if it would pop sooner). Wrong answers

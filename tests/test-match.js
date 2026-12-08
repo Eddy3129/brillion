@@ -1,6 +1,6 @@
 // Run: node test-match.js
 const assert = require('assert');
-const { check } = require('./match.js');
+const { check } = require('../js/match.js');
 
 const iso = ['isotope', 'isotop'], isoRel = ['isomer', 'nucleon'];
 assert.equal(check('Isotopes', iso, isoRel).kind, 'exact');
@@ -34,7 +34,7 @@ assert.equal(check('immune system', imm, ['immune system']).kind, 'hint'); // ex
 // Whole question bank: every answer/alias matches itself exactly, every hint term fires its hint,
 // every MCQ has 4 options and a valid answer index, ids are unique.
 const fs = require('fs'), vm = require('vm');
-const ctx = {}; vm.runInNewContext(fs.readFileSync(__dirname + '/data.js', 'utf8') + ';this.BANK = BANK;', ctx);
+const ctx = {}; vm.runInNewContext(fs.readFileSync(__dirname + '/../data/data.js', 'utf8') + ';this.BANK = BANK;', ctx);
 const ids = new Set();
 for (const q of [...ctx.BANK.terms, ...ctx.BANK.fill, ...ctx.BANK.mcq]) { assert(!ids.has(q.id), 'duplicate id ' + q.id); ids.add(q.id); }
 for (const q of ctx.BANK.fill) for (const l of ['en', 'ms']) if (q[l]) assert.equal((q[l][0].match(/_{3,}/g) || []).length, 1, `${q.id} ${l}: needs exactly one ___`);
@@ -48,7 +48,7 @@ for (const m of ctx.BANK.mcq) for (const l of ['en', 'ms']) if (m[l]) assert(m[l
 console.log(`match.js: all checks pass (${ctx.BANK.terms.length} terms, ${ctx.BANK.fill.length} fill, ${ctx.BANK.mcq.length} MCQs)`);
 
 // ---------- Pipeline: sources -> ilmu (local adapter) -> normalise ----------
-const Ilmu = require('./ilmu.js'), Questions = require('./questions.js');
+const Ilmu = require('../js/ilmu.js'), Questions = require('../js/questions.js');
 const total = ctx.BANK.terms.length + ctx.BANK.fill.length + ctx.BANK.mcq.length;
 (async () => {
   const warns = [];

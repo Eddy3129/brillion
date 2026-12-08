@@ -15,8 +15,8 @@ jobs:
         with:
           node-version: '22.x'
       - name: Syntax check
-        run: for f in *.js; do node --check "$f"; done
+        run: for f in js/*.js data/*.js tests/*.js; do node --check "$f"; done
       - name: Matcher + question bank
-        run: node test-match.js
+        run: node tests/test-match.js
       - name: Party room rules
         run: node server/test.js

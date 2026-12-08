@@ -7,7 +7,7 @@
 //     answerIndex (mcq), source: paper record from sources.js + question no }
 (function (root) {
   const Ilmu = root.Ilmu || (typeof require !== 'undefined' && require('./ilmu.js'));
-  const Sources = root.Sources || (typeof require !== 'undefined' && require('./sources.js'));
+  const Sources = root.Sources || (typeof require !== 'undefined' && require('../data/sources.js'));
   const { DIFFICULTY, TYPES } = Ilmu;
 
   // ---------- Validation: drop anything the game cannot play, never crash on bad LLM output ----------

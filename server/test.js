@@ -1,6 +1,6 @@
 // Run: node server/test.js  -- drives the room referee without Cloudflare.
 import assert from 'assert';
-import BANK from '../data.js';
+import BANK from '../data/data.js';
 import { Game } from './src/room.js';
 
 const inbox = {}, all = [];
@@ -87,7 +87,7 @@ assert.equal(cleanNotes([...Array(40).fill({ question: 'q' }), 'x', { topic: 'em
 const sse = ['data: {"choices":[{"delta":{"content":"He","role":"assistant"}}]}', '', ': keep-alive', 'data: {"choices":[{"delta":{"content":"llo wor"}}]}', 'data: {"choices":[]}', 'data: [DONE]', ''].join('\n');
 const half = Math.floor(sse.length / 2), src = new ReadableStream({ start(c) { const e = new TextEncoder(); c.enqueue(e.encode(sse.slice(0, half))); c.enqueue(e.encode(sse.slice(half))); c.close(); } });
 assert.equal(await new Response(sseToText(src, 8)).text(), 'Hello wo', 'SSE -> text across split chunks, capped');
-const { parseSheet } = createRequire(import.meta.url)('../ilmu.js');
+const { parseSheet } = createRequire(import.meta.url)('../js/ilmu.js');
 assert.deepEqual(parseSheet('\n# My **sheet**\nstray\n## Kadar · T5\n- a\n* b\nTIP: t\n## Empty\n## Sel\n- c'),
   { title: 'My sheet', sections: [{ topic: 'Kadar · T5', points: ['a', 'b'], tip: 't' }, { topic: 'Empty', points: [] }, { topic: 'Sel', points: ['c'] }] }, 'sheet lines parse, partial-safe');
 assert.deepEqual(parseSheet('## A\n- 1\n- 2\n- 3\n- 4\n- 5\n- 6').sections[0].points.length, 5);
