@@ -55,29 +55,27 @@ A static site with no backend of its own. A single Cloudflare Worker runs Parti 
 ```mermaid
 flowchart LR
   subgraph Browser["Player's browser"]
-    UI["index.html + game.js<br/>scene.js · classroom.js · audio.js"]
+    direction TB
+    UI["index.html + game.js<br/>scene · classroom · audio"]
     Bank["Question bank<br/>data.js + bank-papers.js"]
     LS[("localStorage<br/>maustudy.save")]
   end
-
-  Vercel["Vercel<br/>static files, no build step"]
-
-  subgraph CF["Cloudflare Worker: maustudy-party"]
-    Router["fetch router<br/>Origin allowlist (ORIGINS)"]
-    Tutor["tutor.js<br/>/ilmu/explain · /ilmu/ask · /ilmu/sheet"]
-    Room["Room Durable Object<br/>one per 4-letter code<br/>room.js is the referee"]
-    Key[["ILMU_API_KEY secret"]]
+  Vercel["Vercel<br/>static site, no build"]
+  subgraph CF["Cloudflare Worker · maustudy-party"]
+    direction TB
+    Router["Router<br/>Origin allowlist"]
+    Tutor["tutor.js<br/>explain · ask · sheet"]
+    Room["Room Durable Object<br/>one per class code<br/>referee: fuse, answers, lives"]
+    Key[["ILMU_API_KEY"]]
   end
-
-  ILMU["ILMU API<br/>api.ilmu.ai · ilmu-v3.1"]
+  ILMU["ILMU API<br/>ilmu-v3.1"]
 
   Vercel -->|HTTPS| UI
-  UI --> Bank
+  UI --- Bank
   UI <-->|save / load| LS
-  UI -->|"POST JSON (ask and sheet stream back)"| Router
-  UI <-->|"WebSocket /parties/room/CODE"| Router
-  Router --> Tutor
-  Router --> Room
+  UI -->|"POST · streamed replies"| Router
+  UI <-->|"WebSocket · /parties/room/CODE"| Router
+  Router --> Tutor & Room
   Key -.-> Tutor
   Tutor -->|Bearer key| ILMU
 ```
@@ -97,10 +95,10 @@ flowchart LR
 ```mermaid
 flowchart LR
   Push["git push main"] --> GH["GitHub"]
-  GH --> CI["GitHub Actions CI<br/>node --check · test-match.js · server/test.js"]
-  GH --> Site["Vercel<br/>redeploys the static site"]
-  Wr["cd server && npm run deploy"] --> Worker["Cloudflare<br/>Worker + Room Durable Object"]
-  Sec["wrangler secret put ILMU_API_KEY"] --> Worker
+  GH --> CI["GitHub Actions<br/>syntax · matcher · room tests"]
+  GH --> Site["Vercel<br/>redeploys the site"]
+  Wr["server/ · npm run deploy"] --> Worker["Cloudflare<br/>Worker + Durable Object"]
+  Sec["wrangler secret put<br/>ILMU_API_KEY"] --> Worker
 ```
 
 The site and the Worker deploy separately. When a change touches both (e.g. a new room message), deploy the Worker first, then push the site.
@@ -110,27 +108,26 @@ The site and the Worker deploy separately. When a change touches both (e.g. a ne
 Questions are built offline from SPM trial papers and their marking schemes, then shipped as a static bank. At play time ILMU is used only as the tutor.
 
 ```mermaid
-flowchart TD
-  subgraph Offline["Offline: build the bank (tools/, on a Mac)"]
-    PDF["Trial paper PDF + marking scheme<br/>papers/"] --> PNG["pdftoppm: page images"]
-    PNG --> OCR["Apple Vision OCR (tools/ocr.swift)<br/>free, cached in papers/_cache"]
-    OCR --> Gen["ILMU ilmu-v3.1<br/>questions in QUESTION_SCHEMA"]
-    Gen --> Norm["Questions.normalise<br/>validate, tag difficulty"]
-    Hand["Hand-written rows<br/>tools/bank/*.mjs via qb.mjs"] --> Out
-    Norm --> Out["papers/_out/paper.json"]
-    Out --> BankJS["node tools/ingest.mjs --bank<br/>writes bank-papers.js"]
+flowchart TB
+  subgraph Offline["Offline · build the bank (tools/)"]
+    direction LR
+    PDF["Trial paper<br/>+ marking scheme"] --> OCR["pdftoppm +<br/>Apple Vision OCR<br/>cached"]
+    OCR --> Gen["ILMU ilmu-v3.1<br/>writes questions"]
+    Gen --> Norm["Questions.normalise<br/>validate · difficulty"]
+    Norm --> Out["papers/_out<br/>JSON"]
+    Hand["Hand-written rows<br/>tools/bank"] --> Out
+    Out --> BankJS["bank-papers.js"]
   end
-
-  subgraph Play["In the browser"]
-    Seed["data.js seed bank"] --> Load
-    BankJS --> Load["Questions.load"]
-    Load --> Pick["Picker: crypto RNG,<br/>no repeats until the pool is used up"]
+  subgraph Play["In the game"]
+    direction LR
+    Load["data.js +<br/>bank-papers.js"] --> Pick["Picker<br/>no repeats"]
     Pick --> Round["Round"]
-    Round --> Match["match.js: BM/EN aliases,<br/>typo tolerance, near-miss hints"]
-    Round -->|missed questions| Explain["/ilmu/explain<br/>tutor notes on the summary"]
-    Explain -->|follow-up| Ask["/ilmu/ask<br/>streamed chat under a note"]
-    Explain -->|saved notes| Sheet["/ilmu/sheet<br/>streamed revision sheet"]
+    Round --> Match["match.js<br/>BM/EN · typos · hints"]
+    Round -->|missed| Explain["ILMU explain<br/>tutor notes"]
+    Explain -->|follow-up| Ask["ILMU ask<br/>streamed chat"]
+    Explain -->|saved notes| Sheet["ILMU sheet<br/>revision sheet"]
   end
+  Offline ==>|ships with the site| Play
 ```
 
 Without a tutor URL, or if the Worker can't be reached, the summary falls back to the bank's own explanations. `ilmu.js` can also fetch questions live from an ILMU proxy (`/retrieve`, `/generate`, set as `endpoint` in `window.ILMU_CONFIG`), but none is deployed, so the game serves the static bank through the same JSON shape. Open the game with `?ilmu=mock` to tag questions with placeholder papers and preview the source trail.
