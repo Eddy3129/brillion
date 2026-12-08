@@ -165,6 +165,7 @@ function top() {
 const GEAR = ['....XXXX....', '....XXXX....', '.XX.XXXX.XX.', '.XXXXXXXXXX.', '..XXXXXXXX..', 'XXXXX..XXXXX', 'XXXXX..XXXXX', '..XXXXXXXX..', '.XXXXXXXXXX.', '.XX.XXXX.XX.', '....XXXX....', '....XXXX....'];
 const PERSON = ['....XXXX....', '...XXXXXX...', '...XXXXXX...', '...XXXXXX...', '....XXXX....', '............', '..XXXXXXXX..', '.XXXXXXXXXX.', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX'];
 const BOOK = ['............', '.XXXX..XXXX.', 'X....XX....X', 'X.XX.XX.XX.X', 'X....XX....X', 'X.XX.XX.XX.X', 'X....XX....X', 'X.XX.XX.XX.X', 'X....XX....X', '.XXXXXXXXXX.', '.....XX.....', '............'];
+const CROWN = ['............', 'X....XX....X', 'XX..XXXX..XX', 'XXX.XXXX.XXX', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', '.XXXXXXXXXX.', '............', '.XXXXXXXXXX.', '............', '............'];
 const HOME = ['.....XX.....', '....XXXX....', '...XXXXXX...', '..XXXXXXXX..', '.XXXXXXXXXX.', 'XXXXXXXXXXXX', '.XXXXXXXXXX.', '.XXXX..XXXX.', '.XXXX..XXXX.', '.XXXX..XXXX.', '.XXXX..XXXX.', '.XXXXXXXXXX.'];
 const CROSS = ['XX........XX', 'XXX......XXX', '.XXX....XXX.', '..XXX..XXX..', '...XXXXXX...', '....XXXX....', '....XXXX....', '...XXXXXX...', '..XXX..XXX..', '.XXX....XXX.', 'XXX......XXX', 'XX........XX'];
 const CHECK = ['............', '..........XX', '.........XXX', '........XXX.', '.......XXX..', 'XX....XXX...', 'XXX..XXX....', '.XXXXXX.....', '..XXXX......', '...XX.......', '............', '............'];
@@ -670,6 +671,7 @@ function joinRoom(code, name, av) {
     const prev = n.st; n.st = s;
     if (prev && prev.phase !== 'lobby' && s.phase === 'lobby') sig = ''; // room emptied and restarted
     syncClass();
+    Classroom.set({ winner: s.result ? s.players.findIndex(p => p.pid === s.result.win) : -1 }); // crown over the winner's desk
     if (s.ev && s.ev.n > n.seen) { const first = !n.seen; n.seen = s.ev.n; if (!first) onEvent(s.ev); }
     if (s.phase === 'play' && s.turnAt !== turnSeen) { turnSeen = s.turnAt; turnStart = performance.now(); growled = false; Classroom.set({ cur: s.cur, anger: 0, typing: false }); Classroom.say(`${n.fresh ? L('Duduk. ', 'Sit down. ') : ''}${s.players[s.cur].name}, ${L('jawab!', 'answer!')}`, n.fresh ? 2.2 : 1.6); n.fresh = false; Sound.chalk(); n.typing = false; }
     n.countAt = s.startIn ? performance.now() + s.startIn : 0;
@@ -746,12 +748,21 @@ function joinRoom(code, name, av) {
       bindGreet();
       if (host) { $('#pset').onclick = () => { n.setOpen = true; render(); }; if (n.setOpen) classSettings(s.set); } else n.setOpen = false;
     } else if (s.phase === 'over') {
-      const w = s.players[s.ev?.seat] || s.players.find(p => p.hp > 0);
-      $('#ov').innerHTML = `<div class="cboard winbox"><div class="cbh"><span>${L('KELAS TAMAT', 'CLASS DISMISSED')}</span></div>
-        ${w ? `<div class="row" style="justify-content:center;margin:10px 0"><img class="px" style="width:96px;height:96px" src="${avatar(w.av)}" alt=""><p class="score">${esc(w.name)}</p></div>` : ''}
-        <p class="chalk">${L('Murid terakhir yang tinggal. Tahniah!', 'Last student standing. Well done!')}</p>
-        <p class="dim" style="margin:10px 0 0">${L('Main lagi? Beri salam untuk kelas seterusnya.', 'Again? Greet cikgu for the next class.')}</p>${greet()}
-        <div class="row" style="justify-content:center;margin-top:10px"><button class="btn ghost" id="menu">${L('Keluar', 'Leave')}</button></div></div>`;
+      const R = s.result || { rank: s.players.map(p => p.pid), why: 'last', secs: 0, asked: s.asked };
+      const by = Object.fromEntries(s.players.map(p => [p.pid, p])), rows = R.rank.map(id => by[id]).filter(Boolean), w = by[R.win];
+      const acc = p => p.right + p.wrong ? Math.round(p.right / (p.right + p.wrong) * 100) + '%' : '—';
+      const time = `${Math.floor(R.secs / 60)}:${String(R.secs % 60).padStart(2, '0')}`;
+      const why = R.why === 'limit' ? L(`Nyawa terbanyak selepas ${R.asked} soalan`, `Most lives after ${R.asked} questions`) : L('Murid terakhir yang tinggal', 'Last student standing');
+      $('#ov').innerHTML = `<div class="cboard winbox" id="board"><div class="cbh"><span>${L('KELAS TAMAT', 'CLASS DISMISSED')}</span><span>${R.asked} ${L('soalan', 'questions')} · ${time}</span></div>
+        <div class="wgrid">
+          ${w ? `<div class="wcard"><div class="wav"><span class="wcrown">${pix(CROWN)}</span><img class="px" src="${avatar(w.av)}" alt=""></div>
+            <small>${L('JOHAN KELAS', 'CLASS CHAMPION')}</small><b class="wname">${esc(w.name)}</b><span class="wwhy">${why}</span>
+            <span class="wstat"><i>✓ ${w.right}</i>${w.right + w.wrong ? `<i>${acc(w)}</i>` : ''}<i class="h">♥ ${w.hp}</i></span></div>`
+          : `<div class="wcard"><b class="wname">${L('Tiada pemenang', 'No winner')}</b><span class="wwhy">${L('Semua murid keluar.', 'Everyone was sent out.')}</span></div>`}
+          <table class="wtab"><thead><tr><th>#</th><th>${L('Murid', 'Student')}</th><th title="${L('Betul', 'Right')}">✓</th><th title="${L('Salah', 'Wrong')}">✗</th><th>%</th><th>♥</th></tr></thead>
+            <tbody>${rows.map((p, k) => `<tr class="${p === w ? 'win' : ''}${p.pid === n.me ? ' me' : ''}"><td>${k + 1}</td><td class="wn">${esc(p.name)}${p.pid === n.me ? ` <em>${L('anda', 'you')}</em>` : ''}</td><td>${p.right}</td><td>${p.wrong}</td><td>${acc(p)}</td><td>${p.hp > 0 ? p.hp : `<span class="wout">${L('KELUAR', 'OUT')}</span>`}</td></tr>`).join('')}</tbody></table>
+        </div>
+        <div class="wfoot">${greet()}<button class="btn ghost small" id="menu">${L('Keluar', 'Leave')}</button></div></div>`;
       bindGreet();
     } else {
       const holder = s.players[s.cur], mine = myTurn(), def = s.q && (s.q[S.lang] || s.q.ms);

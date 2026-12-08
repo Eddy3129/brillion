@@ -157,6 +157,8 @@ const Classroom = (() => {
     for (let i = 0; i < len; i++) rect(hx + Math.cos(ang) * i, hy + Math.sin(ang) * i, th, th, i > len - 4 ? '#d9a466' : i % 6 < 1 ? '#7a4a22' : '#a0703a');
   }
 
+  const CROWN = ['g...g...g', 'gg.ggg.gg', 'ggggggggg', 'grgggbggr', 'ggggggggg', 'ddddddddd'];
+  const CROWN_COL = { g: '#ffd23f', d: '#e08a00', r: '#ff4d5e', b: '#5ad0ff' };
   function draw(c, W, H, dt, t, PX) {
     cx = c; if (!st) return;
     st.clock += dt;
@@ -182,7 +184,8 @@ const Classroom = (() => {
     for (const i of order) {
       const p = st.players[i], d = L.desks[i], active = i === st.cur && !st.over, out = p.hp <= 0;
       const hitNow = sw && sw.i === i && sw.hit && sw.t < 1.3;
-      const jx = hitNow ? Math.round(Math.sin(t * 60) * 2 * z) : 0, jy = p.cheer > 0 ? -Math.round(Math.sin(p.cheer * 9.4) * 5 * z) : 0;
+      const won = st.over && i === st.winner;
+      const jx = hitNow ? Math.round(Math.sin(t * 60) * 2 * z) : 0, jy = p.cheer > 0 ? -Math.round(Math.sin(p.cheer * 9.4) * 5 * z) : won ? -Math.round(Math.max(0, Math.sin(t * 5)) * 4 * z) : 0;
       if (p.cheer > 0) p.cheer = Math.max(0, p.cheer - dt);
       if (active) { cx.fillStyle = 'rgba(255,210,63,.25)'; cx.beginPath(); cx.ellipse(d.x, d.y + 20 * z, 30 * z, 6 * z, 0, 0, 7); cx.fill(); }
       cx.globalAlpha = out ? .35 : 1;
@@ -198,6 +201,11 @@ const Classroom = (() => {
       if (st.lives) { // hearts and merit pips only once class has started
         for (let h = 0; h < st.lives; h++) heart(d.x - (st.lives - 1) * 4.5 * hs - 3 * hs + h * 9 * hs, ny + 3, h < p.hp ? '#ff4d5e' : '#59607a', hs);
         for (let m = 0; m < 3; m++) rect(d.x - 7 * z + m * 5 * z, ny + 3 + 7 * hs, 4 * z, 2 * z, m < p.merit ? '#6ee7a0' : 'rgba(16,19,28,.4)');
+      }
+      if (won) { // gold pixel crown over the winner's name, with the odd sparkle
+        const u = Math.max(2, Math.round(2 * z)), cy = ny - 9 * z - 6 * u + Math.round(Math.sin(t * 3) * 1.5 * z), x0 = Math.round(d.x - 4.5 * u);
+        CROWN.forEach((row, r) => [...row].forEach((ch, k) => ch !== '.' && rect(x0 + k * u, cy + r * u, u, u, CROWN_COL[ch])));
+        if (Math.random() < .08) P(d.x + (Math.random() - .5) * 22 * z, cy + Math.random() * 8 * u, 0, -14, .7, Math.random() < .5 ? '#ffd23f' : '#ffffff', 2, 0);
       }
       if (out) text(st.outLabel, d.x, d.y + 10 * z, '#ff4d5e', Math.max(7, Math.round(7 * z)));
       if (active) {

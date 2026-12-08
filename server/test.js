@@ -66,6 +66,9 @@ g2.message('h', { t: 'set', set: { sub: 'biologi', qs: 10, diff: 'easy' } }); as
 g2.message('h', { t: 'set', set: { lives: 2 } }); g2.start(); assert.equal(g2.asked, 1); assert.equal(g2.players[0].hp, 2, 'lives come from the settings');
 for (let k = 0; k < 10 && g2.phase === "play"; k++) { const q = g2.q; g2.answer(g2.players[g2.cur].pid, q.ms[1]); }
 assert.equal(g2.phase, 'over', 'class ends after the question limit'); assert.equal(all2.at(-1).ev.k, 'win');
+{ const ev = all2.at(-1).ev, ps = all2.at(-1).players;
+  assert.equal(ev.why, 'limit'); assert.equal(ev.rank.length, 2); assert.equal(ev.rank[0], ev.win, 'winner tops the standings'); assert.equal(ps[ev.seat].pid, ev.win);
+  assert.equal(ps.reduce((t, p) => t + p.right, 0), 10, 'every right answer counted'); assert(ev.secs >= 0); }
 console.log('room: all checks pass');
 
 const { cleanItems, cleanExplanations, cleanHistory, cleanNotes, sseToText } = await import('./src/tutor.js');

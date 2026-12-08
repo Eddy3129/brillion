@@ -245,7 +245,20 @@ textarea{width:100%;min-height:110px;background:var(--chalk);color:var(--ink);bo
 .seg2{display:flex;flex-wrap:wrap;box-shadow:0 4px 0 var(--ink)}
 .seg2 button{font:700 14px Silkscreen,monospace;background:rgba(16,19,28,.8);color:var(--dim);border:2px solid #3a4a62;margin-left:-2px;min-height:44px;min-width:52px;padding:6px 10px;cursor:pointer}
 .seg2 button.on{background:var(--yel);color:var(--ink);border-color:var(--ink);position:relative}
-.winbox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,90vw);text-align:center}
+.cboard.winbox{max-height:calc(100vh - 90px);overflow:auto}
+.wgrid{display:grid;grid-template-columns:minmax(150px,200px) minmax(0,1fr);gap:16px;align-items:center;margin-top:8px}
+.wcard{display:grid;justify-items:center;gap:2px;text-align:center;min-width:0}.wcard small{font:700 10px Silkscreen,monospace;letter-spacing:.2em;color:var(--yel)}
+.wav{position:relative;padding-top:18px}.wav img{width:80px;height:80px;display:block;filter:drop-shadow(0 4px 0 rgba(0,0,0,.35))}
+.wcrown{position:absolute;top:0;left:50%;transform:translateX(-50%);color:var(--yel);animation:crown 1.6s ease-in-out infinite;filter:drop-shadow(0 2px 0 #8a5a2b)}.wcrown svg{width:34px;height:34px}
+@keyframes crown{50%{transform:translate(-50%,-3px)}}@media (prefers-reduced-motion:reduce){.wcrown{animation:none}}
+.wname{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 clamp(18px,2.4vw,26px) Silkscreen,monospace;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.wwhy{font-size:14px;color:#cfe3d6}.wstat{display:flex;gap:6px;margin-top:4px}.wstat i{font:700 11px Silkscreen,monospace;font-style:normal;padding:2px 6px;background:rgba(0,0,0,.3);color:#cfe3d6}.wstat i.h{color:#ff8a95}
+.wtab{width:100%;border-collapse:collapse;font-size:15px;color:#f3f1e6}.wtab th{font:700 10px Silkscreen,monospace;letter-spacing:.1em;color:#9cc2ad;text-align:center;padding:2px 4px;border-bottom:2px dashed rgba(243,241,230,.35)}
+.wtab td{text-align:center;padding:4px;border-bottom:1px solid rgba(243,241,230,.12);font-variant-numeric:tabular-nums}.wtab th:nth-child(2),.wtab .wn{text-align:left}
+.wtab .wn{max-width:0;width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wtab em{font:700 9px Silkscreen,monospace;font-style:normal;color:var(--cyan);margin-left:4px}
+.wtab tr.win td{color:var(--yel)}.wtab tr.win td:first-child::before{content:'♛ '}.wtab tr.me{background:rgba(127,216,255,.08)}.wout{font:700 9px Silkscreen,monospace;color:var(--red)}
+.wfoot{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;margin-top:10px}.wfoot .gstat{margin:0;font-size:14px;color:#cfe3d6}.wfoot #rd{margin:0;width:auto;min-height:44px}
+@media (max-width:600px){.wgrid{grid-template-columns:1fr;gap:8px}.wcard{grid-template-columns:auto 1fr;justify-items:start;text-align:left;column-gap:10px}.wav{grid-row:span 4}.wav img{width:56px;height:56px}.wfoot{grid-template-columns:1fr 1fr}.wfoot .gstat{grid-column:1/-1}}
 /* party setup = Malaysian exercise book cover with the white name label; lobby = attendance register on lined paper */
 .dock.nb{background:none;border:0;box-shadow:none;padding:0;width:min(560px,94vw)}
 .book{position:relative;background:#1f5fae;border:3px solid var(--ink);box-shadow:0 6px 0 var(--ink);padding:10px 14px 14px 30px;color:#fff}

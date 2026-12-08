@@ -72,8 +72,8 @@ export class Game {
   // ---- game ----
   start() {
     this.players = this.players.filter(p => p.on);
-    for (const p of this.players) { p.hp = this.set.lives; p.merit = 0; p.ready = false; p.bonus = 0; }
-    this.deck = []; this.cur = 0; this.round = 0; this.asked = 0; this.phase = 'play'; this.countEnd = 0;
+    for (const p of this.players) Object.assign(p, { hp: this.set.lives, merit: 0, ready: false, bonus: 0, right: 0, wrong: 0, outN: 0 });
+    this.outs = 0; this.startedAt = Date.now(); this.deck = []; this.cur = 0; this.round = 0; this.asked = 0; this.phase = 'play'; this.countEnd = 0;
     this.event({ k: 'start' }); this.fuse(); this.turn();
   }
   // "Selamat pagi, cikgu!": more than half of the class greets -> 3 s countdown -> start. Drops to half or less -> cancel.
@@ -107,7 +107,7 @@ export class Game {
     if (this.phase !== 'play' || p.pid !== pid || !text) return;
     const q = this.q, r = KKMatch.check(text, accepts(q), Object.keys(q.rel || {}));
     if (r.kind === 'exact' || r.kind === 'fuzzy') {
-      p.merit++; p.bonus = BONUS; let life = false;
+      p.merit++; p.right++; p.bonus = BONUS; let life = false;
       if (p.merit >= 3) { p.merit = 0; if (p.hp < this.set.lives) { p.hp++; life = true; } }
       this.event({ k: 'right', seat: this.cur, ans: this.reveal(), life });
       if (this.limit()) return this.bell();
@@ -115,13 +115,13 @@ export class Game {
     } else if (r.kind === 'hint') this.event({ k: 'hint', seat: this.cur, hint: q.rel[r.word] }, true);
     else if (r.kind === 'close') this.event({ k: 'close', seat: this.cur, word: r.word }, true);
     else { // wrong: demerit, and the hidden fuse burns 1 s faster
-      p.merit = Math.max(0, p.merit - 1); this.fuseEnd = Math.max(this.fuseEnd - 1000, this.turnAt + TURN_FLOOR * 1000); this.arm();
+      p.merit = Math.max(0, p.merit - 1); p.wrong++; this.fuseEnd = Math.max(this.fuseEnd - 1000, this.turnAt + TURN_FLOOR * 1000); this.arm();
       this.event({ k: 'wrong', seat: this.cur }, true);
     }
   }
   pop() {
     if (this.phase !== 'play') return;
-    const p = this.players[this.cur]; p.hp--; p.merit = 0;
+    const p = this.players[this.cur]; p.hp--; p.merit = 0; p.wrong++; if (p.hp <= 0) p.outN = ++this.outs;
     this.phase = 'swat'; this.event({ k: 'pop', seat: this.cur, ans: this.reveal(), out: p.hp <= 0 }); this.push();
     this.timer = setTimeout(() => {
       if (this.players.filter(x => x.hp > 0).length <= 1 || this.limit()) return this.bell();
@@ -131,8 +131,11 @@ export class Game {
   limit() { return this.set.qs > 0 && this.asked >= this.set.qs; }
   bell() { // class over: last student standing, or after the question limit the most lives (then merit) wins
     clearTimeout(this.timer); this.phase = 'over';
-    const best = this.players.map((p, i) => ({ p, i })).filter(x => x.p.hp > 0).sort((a, b) => b.p.hp - a.p.hp || b.p.merit - a.p.merit)[0];
-    this.event({ k: 'win', seat: best ? best.i : -1 }); this.push();
+    // standings: still in (most lives, then merit, then right answers), then the last out before the first out
+    const rank = this.players.map((p, i) => ({ p, i })).sort((a, b) => (b.p.hp > 0) - (a.p.hp > 0) || b.p.hp - a.p.hp || b.p.outN - a.p.outN || b.p.merit - a.p.merit || b.p.right - a.p.right).map(x => x.i);
+    const alive = this.players.filter(p => p.hp > 0).length;
+    this.result = { win: alive ? this.players[rank[0]].pid : null, rank: rank.map(i => this.players[i].pid), why: alive <= 1 ? 'last' : 'limit', secs: Math.round((Date.now() - this.startedAt) / 1000), asked: this.asked };
+    this.event({ k: 'win', seat: alive ? rank[0] : -1, ...this.result }); this.push();
   }
   reveal() { return { ms: this.q.ms[1], en: this.q.en?.[1] }; }
   event(e, now) { this.ev = { n: ++this.n, ...e }; if (now) this.push(); }
@@ -142,10 +145,11 @@ export class Game {
   online(pid) { return !!pid && !!this.byPid(pid)?.on; }
   view() { // everything a browser needs, nothing it shouldn't see (no tokens, no answer, no fuse)
     return {
-      t: 's', phase: this.phase, host: this.host, set: this.set, asked: this.asked, cur: this.cur, round: this.round, turnAt: this.turnAt, ev: this.ev,
+      t: 's', phase: this.phase, host: this.host, result: this.phase === 'over' ? this.result : null, // kept after the win event, for greets and rejoins
+      set: this.set, asked: this.asked, cur: this.cur, round: this.round, turnAt: this.turnAt, ev: this.ev,
       startIn: this.countEnd ? Math.max(0, this.countEnd - Date.now()) : 0,
       q: this.q && (this.phase === 'play' || this.phase === 'swat') ? { ms: this.q.ms[0], en: this.q.en?.[0] } : null,
-      players: this.players.map(({ pid, name, av, hp, merit, on, ready }) => ({ pid, name, av, hp, merit, on, ready })),
+      players: this.players.map(({ pid, name, av, hp, merit, on, ready, right = 0, wrong = 0 }) => ({ pid, name, av, hp, merit, on, ready, right, wrong })),
     };
   }
   push() { this.broadcast(this.view()); }
