@@ -2,7 +2,9 @@
 
 A pixel-art revision game for Malaysian SPM students. Read a definition, type the term, and boost your ride down the road from toy bike to spaceship.
 
-<img width="400" height="259" alt="Screen Recording 2026-12-08 at 10 50 10 AM" src="https://github.com/user-attachments/assets/781e7794-717c-41d4-819d-a84e5329e49f" />
+<p align="center">
+  <img src="assets/readme/maustudy.gif" width="100%" alt="MauStudy title screen cycling through each subject's pixel-art world" />
+</p>
 
 - **Modes:** Latih Tubi (practice with spaced repetition), Cabaran Harian (same 7 questions for everyone each day), Ujian Gaya SPM (objective test with estimated grade), Parti Kelas (2–6 players online: share a 4-letter room code, pass the turn before a hidden fuse runs out).
 - **Bilingual:** BM and English (Sejarah is BM only). Answers are accepted in either language, with tight typo tolerance and hints for near-miss terms.
