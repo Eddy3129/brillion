@@ -37,33 +37,103 @@ Deploy: `npx wrangler login`, add the site's URL to `ORIGINS` in `server/wrangle
 | `game.js` | Screens, rounds, scoring, saves |
 | `data.js` | Seed question bank (terms, fill-in-the-blank, MCQs): the offline fallback |
 | `sources.js` | Catalogue of source papers (year, school, state, paper) |
-| `ilmu.js` | ilmu API client: retrieve, generate (JSON schema incl. `difficulty`), explain; local fallback |
+| `ilmu.js` | ilmu client: tutor calls (explain, ask, sheet) through the Worker, question schema, local fallback |
 | `questions.js` | Validates ilmu output into game questions; random picker (crypto RNG, no repeats until the pool is used up) |
 | `match.js` | Answer matcher (normalise, aliases, fuzzy) |
 | `scene.js` | Road scene: zones, vehicles, effects |
 | `classroom.js` | Classroom scene for Parti Kelas |
 | `audio.js` | Synthesised sound effects |
 | `test-match.js` | Matcher, bank, pipeline and picker checks: `node test-match.js` |
-| `server/` | Parti Kelas room server (`src/room.js` game rules, `src/index.js` Worker) |
+| `server/` | Cloudflare Worker: Parti Kelas rooms (`src/room.js` rules, `src/index.js` router) and the ILMU tutor proxy (`src/tutor.js`) |
+| `tools/` | Offline bank builder: `ingest.mjs` (OCR + ILMU to questions), `ocr.swift`, `qb.mjs` + `bank/` for hand-written rows |
+| `bank-papers.js` | Generated questions from trial papers (`node tools/ingest.mjs --bank`) |
+
+## Architecture
+
+A static site with no backend of its own. A single Cloudflare Worker runs Parti Kelas rooms and keeps the ILMU key away from the browser.
+
+```mermaid
+flowchart LR
+  subgraph Browser["Player's browser"]
+    UI["index.html + game.js<br/>scene.js · classroom.js · audio.js"]
+    Bank["Question bank<br/>data.js + bank-papers.js"]
+    LS[("localStorage<br/>maustudy.save")]
+  end
+
+  Vercel["Vercel<br/>static files, no build step"]
+
+  subgraph CF["Cloudflare Worker: maustudy-party"]
+    Router["fetch router<br/>Origin allowlist (ORIGINS)"]
+    Tutor["tutor.js<br/>/ilmu/explain · /ilmu/ask · /ilmu/sheet"]
+    Room["Room Durable Object<br/>one per 4-letter code<br/>room.js is the referee"]
+    Key[["ILMU_API_KEY secret"]]
+  end
+
+  ILMU["ILMU API<br/>api.ilmu.ai · ilmu-v3.1"]
+
+  Vercel -->|HTTPS| UI
+  UI --> Bank
+  UI <-->|save / load| LS
+  UI -->|"POST JSON (ask and sheet stream back)"| Router
+  UI <-->|"WebSocket /parties/room/CODE"| Router
+  Router --> Tutor
+  Router --> Room
+  Key -.-> Tutor
+  Tutor -->|Bearer key| ILMU
+```
+
+### Where data lives
+
+| Data | Stored in | Lifetime |
+|---|---|---|
+| Profile, XP, streaks, spaced-repetition state, settings, saved ILMU notes (up to 200) | Browser `localStorage`, one versioned key `maustudy.save` | Until the player clears site data. No accounts, no server copy, no import, so XP can't be edited |
+| Question bank and source-paper catalogue | `data.js`, `bank-papers.js` and `sources.js`, shipped as static files | Changes only with a redeploy |
+| Parti Kelas room: players, turn order, hidden fuse, answers, lives | Memory of that room's Durable Object | While anyone is connected. Never sent to browsers |
+| ILMU API key | Worker secret `ILMU_API_KEY` (and `.env` for the local ingest tool) | Never in the repo or the browser |
+| Past-paper PDFs, OCR cache, generated JSON | `papers/` on the maintainer's machine | Local only (gitignored) |
+
+### Deploy
+
+```mermaid
+flowchart LR
+  Push["git push main"] --> GH["GitHub"]
+  GH --> CI["GitHub Actions CI<br/>node --check · test-match.js · server/test.js"]
+  GH --> Site["Vercel<br/>redeploys the static site"]
+  Wr["cd server && npm run deploy"] --> Worker["Cloudflare<br/>Worker + Room Durable Object"]
+  Sec["wrangler secret put ILMU_API_KEY"] --> Worker
+```
+
+The site and the Worker deploy separately. When a change touches both (e.g. a new room message), deploy the Worker first, then push the site.
 
 ## Question pipeline
 
+Questions are built offline from SPM trial papers and their marking schemes, then shipped as a static bank. At play time ILMU is used only as the tutor.
+
+```mermaid
+flowchart TD
+  subgraph Offline["Offline: build the bank (tools/, on a Mac)"]
+    PDF["Trial paper PDF + marking scheme<br/>papers/"] --> PNG["pdftoppm: page images"]
+    PNG --> OCR["Apple Vision OCR (tools/ocr.swift)<br/>free, cached in papers/_cache"]
+    OCR --> Gen["ILMU ilmu-v3.1<br/>questions in QUESTION_SCHEMA"]
+    Gen --> Norm["Questions.normalise<br/>validate, tag difficulty"]
+    Hand["Hand-written rows<br/>tools/bank/*.mjs via qb.mjs"] --> Out
+    Norm --> Out["papers/_out/paper.json"]
+    Out --> BankJS["node tools/ingest.mjs --bank<br/>writes bank-papers.js"]
+  end
+
+  subgraph Play["In the browser"]
+    Seed["data.js seed bank"] --> Load
+    BankJS --> Load["Questions.load"]
+    Load --> Pick["Picker: crypto RNG,<br/>no repeats until the pool is used up"]
+    Pick --> Round["Round"]
+    Round --> Match["match.js: BM/EN aliases,<br/>typo tolerance, near-miss hints"]
+    Round -->|missed questions| Explain["/ilmu/explain<br/>tutor notes on the summary"]
+    Explain -->|follow-up| Ask["/ilmu/ask<br/>streamed chat under a note"]
+    Explain -->|saved notes| Sheet["/ilmu/sheet<br/>streamed revision sheet"]
+  end
 ```
-sources.js (past-year papers) -> Ilmu.retrieve -> Ilmu.generate -> Questions.normalise -> game
-missed questions after a round -> Ilmu.explain -> tutor notes on the summary
-```
 
-Until the API is connected, `ilmu.js` serves the seed bank through the same JSON shape. To connect it, set
-`window.ILMU_CONFIG = { endpoint: 'https://…' }` before `ilmu.js` loads; the endpoint should be a proxy that
-holds the API key (`POST /retrieve`, `/generate`, `/explain`; schemas in `ilmu.js`). Open the game with
-`?ilmu=mock` to tag questions with placeholder papers and preview the source trail.
-
-## Caveats (temporary, until ilmu and real papers are in)
-
-- **No real past-year papers yet.** Every question comes from our own seed bank and is labelled "MauStudy bank · KSSM DSKP". The school/year/state papers shown with `?ilmu=mock` are placeholders (fake "SMK Contoh" schools, stamped CONTOH), for previewing only.
-- **Difficulty tags are a heuristic.** Seed questions are tagged easy/medium/hard by a rough rule (answer length, number of near-miss hints, calculations). Real tags should come from ilmu.
-- **The tutor is offline.** Until `/explain` is connected, the after-match notes are the bank's own explanations, and the summary says so.
-- **The new fill-in-the-blank questions** (6) need a subject teacher's check, like the rest of the bank.
+Without a tutor URL, or if the Worker can't be reached, the summary falls back to the bank's own explanations. `ilmu.js` can also fetch questions live from an ILMU proxy (`/retrieve`, `/generate`, set as `endpoint` in `window.ILMU_CONFIG`), but none is deployed, so the game serves the static bank through the same JSON shape. Open the game with `?ilmu=mock` to tag questions with placeholder papers and preview the source trail.
 
 ## Content
 
